@@ -14,4 +14,4 @@ A private Claude Design canvas that shows every public page of the site 1:1, at 
 
 A new public route: add it to `ROUTES` in `capture.mjs`. The canvas is generated: edits made on the canvas are overwritten by the next sync, so change the code instead.
 
-Not mirrored: `/admin`, `/beheer`, form results and `/beste` lists (the demo data has too few shops per topic, so every topic is a 404 locally). Dark mode is not mirrored.
+Not mirrored: `/admin`, `/beheer`, form results and `/beste` lists (the demo data has too few shops per topic, so every topic is a 404 locally).

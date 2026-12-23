@@ -148,3 +148,7 @@ Record every decision that deviates from or adds to the plan. Newest first. Form
 - Still Stefan's call: `.github/` changes and score weight changes (`lib/scoring/weights.ts`).
 - Migrations still reach the production database only when Stefan pastes the matching `build/stefan-*.sql` step.
 - Where the session safety check refuses Claude a push to `main`, Claude prepares the merged result and Stefan runs one merge command.
+
+## 2026-12-23: Light only, dark mode removed
+- The dark palette never reached the browser: Tailwind dropped the unused `.dark` block, so visitors with a dark system setting saw the light site anyway, while `next-themes` still shipped JavaScript and set a class.
+- Removed `next-themes`, the `.dark` tokens and `darkMode` in the Tailwind config. The site is light only, in the Delft-blue palette. A real dark mode would need its own design and contrast check for every component.

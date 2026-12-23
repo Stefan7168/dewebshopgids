@@ -31,32 +31,6 @@
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
   }
-  .dark {
-    --background: 222 43% 10%;
-    --foreground: 220 30% 94%;
-    --card: 221 42% 13%;
-    --card-foreground: 220 30% 94%;
-    --popover: 221 42% 13%;
-    --popover-foreground: 220 30% 94%;
-    --primary: 223 70% 80%;
-    --primary-foreground: 222 43% 10%;
-    --secondary: 222 32% 18%;
-    --secondary-foreground: 220 30% 94%;
-    --muted: 222 32% 18%;
-    --muted-foreground: 222 17% 70%;
-    --accent: 222 32% 18%;
-    --accent-foreground: 220 30% 94%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 222 32% 22%;
-    --input: 222 32% 28%;
-    --ring: 223 70% 80%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
 }
 
 @layer base {

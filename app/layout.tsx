@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Source_Serif_4 } from "next/font/google";
-import { ThemeProvider } from "next-themes";
 import { Analytics } from "@/components/analytics";
 import { UtmCapture } from "@/components/utm-capture";
 import { SITE } from "@/lib/site";
@@ -34,16 +33,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="nl" suppressHydrationWarning>
+    <html lang="nl">
       <body className={`${geistSans.className} ${serif.variable} antialiased`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          {children}
-        </ThemeProvider>
+        {children}
         <Analytics />
         <UtmCapture />
       </body>

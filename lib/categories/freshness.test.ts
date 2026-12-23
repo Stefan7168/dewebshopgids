@@ -7,7 +7,7 @@ describe("category freshness", () => {
     expect(lastUpdated([])).toBeNull();
   });
   it("says how many shops and when", () => {
-    expect(freshnessLine(120, "2026-10-28")).toBe("120 webshops · bijgewerkt op 28 oktober 2026");
+    expect(freshnessLine(120, "2026-10-28")).toBe("120 webshops · gecontroleerd op 28 oktober 2026");
     expect(freshnessLine(1, null)).toBe("1 webshop");
   });
   it("uses the search title with the count, and the old title otherwise", () => {

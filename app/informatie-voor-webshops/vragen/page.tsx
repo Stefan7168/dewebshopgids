@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/json-ld";
 import { TextPage } from "@/components/text-page";
 import { ownerFaqs } from "@/lib/owners/faq";
 import { SITE } from "@/lib/site";
@@ -28,13 +27,6 @@ export default function Page() {
       <p>
         Staat je vraag er niet bij? Mail <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
       </p>
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-        }}
-      />
     </TextPage>
   );
 }

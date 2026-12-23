@@ -44,6 +44,8 @@ export type PublicShop = {
   indexable_since?: string | null;
   /** Last change to a shown fact (migration 0028), for the sitemap lastmod. Absent before that runs. */
   data_changed_at?: string;
+  /** Who wrote description_nl (migration 0029): an approved AI summary or the shop's own text. */
+  description_by?: "ai" | "owner" | null;
   /** Hand-checked facts from `shop_tags` (migration 0025), e.g. "vintage". Absent until that runs. */
   tags?: string[];
   /** Approved owner photo in Storage (migration 0027). Absent without one or before that runs. */

@@ -40,6 +40,8 @@ export async function decideDescription(formData: FormData) {
     if (e2) throw new Error(e2.message);
     const { error: e3 } = await db.from("shops").update(factColumns("beschrijving", p.value)).eq("id", e.shop_id);
     if (e3) throw new Error(e3.message);
+    // Migration 0029: the page says the text is the shop's own. Skipped quietly before that runs.
+    await db.from("shops").update({ description_by: "owner" }).eq("id", e.shop_id);
   }
 
   const { error: e4 } = await db.from("shop_edits")
@@ -65,10 +67,15 @@ export async function decideDraft(formData: FormData) {
     const text = normaliseDescription(formData.get("text"));
     const problem = descriptionProblem(text);
     if (problem) throw new Error(`cannot approve: ${problem}`);
-    update = { ...update, description_nl: text };
+    update = { ...update, description_nl: text, description_by: "ai" };
   }
-  const { data, error } = await createServiceClient().from("shops").update(update)
-    .eq("id", id).not("description_draft_nl", "is", null).select("id");
+  const save = (u: Record<string, string | null>) =>
+    createServiceClient().from("shops").update(u).eq("id", id).not("description_draft_nl", "is", null).select("id");
+  let { data, error } = await save(update);
+  // Before migration 0029 there is no description_by column: save the text without the label.
+  if (error && (error.code === "42703" || error.code === "PGRST204") && "description_by" in update) {
+    ({ data, error } = await save(Object.fromEntries(Object.entries(update).filter(([k]) => k !== "description_by"))));
+  }
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error("draft is already decided");
   if (decision === "approved") updateTag("shops");

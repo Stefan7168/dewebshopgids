@@ -17,6 +17,7 @@ import { signupHeadline } from "@/lib/newsletter/core";
 import { getCategories, getPublishedShops } from "@/lib/shops/data";
 import { rootSlugOf } from "@/lib/shops/present";
 import { SITE } from "@/lib/site";
+import { guideMadeBy } from "@/lib/guide/made-by";
 import { guideIndexable, robotsFor } from "@/lib/seo/index-gate";
 import { getIndexStage } from "@/lib/seo/index-stage";
 import { PageLoading } from "@/components/page-loading";
@@ -55,6 +56,9 @@ async function Guide({ params }: Props) {
       {/* Off unless MAGAZINE_3D=1: the same gids as a 3D magazine. The page below stays the source for search and screen readers. */}
       {process.env.MAGAZINE_3D === "1" && shops.length ? <MagazineLauncher data={buildMagazine(g, shops, categories, SITE.legalName ?? SITE.name)} /> : null}
       <GuideBody md={g.body_md ?? ""} liveShops={new Set((await getPublishedShops()).map((s) => s.slug))} />
+      <p className="max-w-prose text-sm text-muted-foreground">
+        {guideMadeBy(g)} <Link href="/hoe-wij-beoordelen" className="underline">Hoe wij beoordelen</Link>
+      </p>
       {shops.length ? (
         <section className="flex flex-col gap-3" aria-label="Webshops in deze gids">
           <h2 className="text-xl font-semibold">De webshops van deze week</h2>

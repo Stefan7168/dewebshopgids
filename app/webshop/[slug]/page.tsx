@@ -19,7 +19,7 @@ import { getEarnedSubScores } from "@/lib/shops/evidence";
 import { getScoreChanges } from "@/lib/shops/score-history";
 import { dutchDate } from "@/lib/shops/score-history-rules";
 import { countryName, hasVerifiedBadge, keurmerkText, onlineSince, priceLevelText, productCountText, scoreDisplay, shopPhotoUrl, similarShops, type Category, type PublicShop } from "@/lib/shops/present";
-import { shopAnswer, shopAnswerJsonLd, shopQuestion } from "@/lib/seo/shop-answer";
+import { shopAnswer, shopQuestion } from "@/lib/seo/shop-answer";
 import { shopDescription, shopTitle } from "@/lib/seo/shop-meta";
 import { getLastChecked } from "@/lib/shops/last-checked";
 import { SITE } from "@/lib/site";
@@ -49,15 +49,10 @@ async function EarnedSubScores({ shop }: { shop: PublicShop }) {
   return <ScoreBreakdown shop={shop} total={display.value} earned={earned} />;
 }
 
-/** The last check date and the FAQPage markup; the visible answer itself renders without waiting. */
+/** The last check date; the visible answer itself renders without waiting. No FAQPage markup (indexing plan). */
 async function LastChecked({ shop }: { shop: PublicShop }) {
   const checkedOn = await getLastChecked(shop.id);
-  return (
-    <>
-      {checkedOn && <p className="text-sm text-muted-foreground">Laatst gecontroleerd op {dutchDate(checkedOn)}</p>}
-      <JsonLd data={shopAnswerJsonLd(shop, checkedOn)} />
-    </>
-  );
+  return checkedOn ? <p className="text-sm text-muted-foreground">Laatst gecontroleerd op {dutchDate(checkedOn)}</p> : null;
 }
 
 async function ScoreHistory({ shop }: { shop: PublicShop }) {
@@ -177,7 +172,16 @@ async function ShopDetails({ params }: Props) {
           <LastChecked shop={shop} />
         </Suspense>
       </section>
-      {shop.description_nl && <p>{shop.description_nl}</p>}
+      {shop.description_nl && (
+        <div className="flex flex-col gap-1">
+          <p>{shop.description_nl}</p>
+          {/* How the text was made (Google: say so where readers would wonder). Only when we know. */}
+          {shop.description_by === "ai" && (
+            <p className="text-sm text-muted-foreground">Door AI samengevat uit de eigen site van de webshop en door ons nagelezen.</p>
+          )}
+          {shop.description_by === "owner" && <p className="text-sm text-muted-foreground">Tekst van de webshop zelf, door ons nagelezen.</p>}
+        </div>
+      )}
       <div className="flex flex-col gap-2">
         <a
           href={`/go/${shop.slug}`}

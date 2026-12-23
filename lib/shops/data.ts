@@ -9,14 +9,18 @@ import type { Category, PublicShop } from "./present";
 
 const SHOP_COLS =
   "id, slug, name, domain, category_id, platform, product_count_est, domain_first_seen, keurmerk, keurmerk_status, affiliate_available, price_level, has_physical_store, store_city, ships_from_country, score, score_version, score_label, description_nl, verified_badge_until, updated_at, status";
-/** Migration 0028 columns. Until it runs, reads fall back to SHOP_COLS and no shop is indexable. */
-const INDEX_COLS = `${SHOP_COLS}, indexable_since, data_changed_at`;
+/** Newer columns first: 0029 (description_by), then 0028 (index gate). Until 0028 runs no shop is indexable. */
+const COL_SETS = [`${SHOP_COLS}, indexable_since, data_changed_at, description_by`, `${SHOP_COLS}, indexable_since, data_changed_at`, SHOP_COLS];
 const missingColumn = (e: { code?: string }) => e.code === "42703" || e.code === "PGRST204";
 
-/** One select on shops_public, with the 0028 columns when they exist. */
+/** One select on shops_public, with the newest columns that exist. */
 async function selectShops<T>(run: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string; message: string } | null }>) {
-  const first = await run(INDEX_COLS);
-  return first.error && missingColumn(first.error) ? run(SHOP_COLS) : first;
+  let res = await run(COL_SETS[0]);
+  for (const cols of COL_SETS.slice(1)) {
+    if (!res.error || !missingColumn(res.error)) break;
+    res = await run(cols);
+  }
+  return res;
 }
 
 function anon() {

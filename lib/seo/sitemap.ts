@@ -20,6 +20,7 @@ export function newestUpdate(shops: Pick<PublicShop, "updated_at">[]): string | 
 export const NOT_IN_SITEMAP: Record<string, string> = {
   "top-25": "noindex: a mirror of the home page ranking",
   zoeken: "noindex and disallowed in robots.txt",
+  vergelijk: "noindex: every pair of shops is its own URL",
   herbeoordeling: "dispute form, disallowed in robots.txt",
   "herbeoordeling/bevestig": "dispute confirmation link",
   beheer: "shop owner pages, noindex",

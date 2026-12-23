@@ -30,6 +30,7 @@ export const ROUTES = [
   ["webshop-woonhuis-online", "/webshop/woonhuis-online", "Webshop: Woonhuis Online"],
   ["top-25", "/top-25", "Top 25"],
   ["zoeken", "/zoeken?q=hout", "Zoeken"],
+  ["vergelijk", "/vergelijk?a=houtatelier-noord&b=tafelmakerij-de-eik", "Vergelijk twee webshops"],
   ["gids", "/gids", "Gids"],
   ["gids-2026-week-44", "/gids/2026-week-44", "Gids: week 44"],
   ["keurmerk-thuiswinkel-waarborg", "/keurmerk/thuiswinkel-waarborg", "Keurmerk: Thuiswinkel Waarborg"],

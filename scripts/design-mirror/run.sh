@@ -18,6 +18,9 @@ REST=$!
 SERVER=
 # next start runs the server as a child process: stop children first.
 trap 'for p in $REST $SERVER; do pkill -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done' EXIT
+# db:dev gives every row a new random id. A fetch cache left by an earlier build would mix old
+# category ids with new shop ids (no breadcrumb, no "Vergelijkbare webshops"), so start clean.
+rm -rf .next/cache/fetch-cache
 npx next build
 node_modules/.bin/next start -p "$PORT" &
 SERVER=$!

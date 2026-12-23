@@ -44,6 +44,9 @@ async function AdminHome() {
           ))}
         </ul>
       </section>
+      <Link href="/admin/google" className="underline">
+        Zichtbaar voor Google: indexfase en weeklimiet
+      </Link>
       <Link href="/admin/status" className="underline">
         Status: wat publiceren tegenhoudt, aantallen, laatste nacht
       </Link>

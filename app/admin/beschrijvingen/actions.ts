@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/require-admin";
-import { descriptionProblem } from "@/lib/claims/core";
+import { descriptionProblem, normaliseDescription } from "@/lib/claims/core";
 import { factColumns, parseFactInput } from "@/lib/overrides/facts";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -46,6 +46,31 @@ export async function decideDescription(formData: FormData) {
     .update({ status: decision, review_note: note, reviewed_by: email, reviewed_at: now })
     .eq("id", id).eq("status", "pending");
   if (e4) throw new Error(e4.message);
+  if (decision === "approved") updateTag("shops");
+  revalidatePath("/admin/beschrijvingen");
+}
+
+// Indexing plan (migration 0028): the scoring step writes AI text as a draft. A person reads it, may
+// edit it, and approves or rejects it. Only approved text reaches description_nl, the public column.
+// Either way description_reviewed_at is set, so the pipeline proposes no new draft for that shop.
+export async function decideDraft(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const decision = formData.get("decision");
+  if (!UUID.test(id)) throw new Error("invalid shop");
+  if (decision !== "approved" && decision !== "rejected") throw new Error("invalid decision");
+  const now = new Date().toISOString();
+  let update: Record<string, string | null> = { description_draft_nl: null, description_reviewed_at: now };
+  if (decision === "approved") {
+    const text = normaliseDescription(formData.get("text"));
+    const problem = descriptionProblem(text);
+    if (problem) throw new Error(`cannot approve: ${problem}`);
+    update = { ...update, description_nl: text };
+  }
+  const { data, error } = await createServiceClient().from("shops").update(update)
+    .eq("id", id).not("description_draft_nl", "is", null).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("draft is already decided");
   if (decision === "approved") updateTag("shops");
   revalidatePath("/admin/beschrijvingen");
 }

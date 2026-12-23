@@ -176,3 +176,11 @@ Record every decision that deviates from or adds to the plan. Newest first. Form
 ## 2026-12-23: Index threshold 15 for category and keurmerk pages; quieter photo placeholder
 - `MIN_SHOPS_TO_INDEX` goes from 5 to 15, the same bar as /beste lists. Category and keurmerk pages under 15 published shops are `noindex, follow` and stay out of the sitemap and llms.txt. Reason: Stefan wants to be very careful with Google (no thin list pages). Plan v3 section 9 said 5. Coordinator decision, reversible.
 - Without a photo, the shop page shows a 64 px "Nog geen foto" strip instead of a 2:1 tile, so the facts and the "Naar de webshop" button stay high on the page. Stefan asked for an empty placeholder; this keeps it but makes it quiet.
+
+## 2026-12-23: Publishing and Google indexing are separate switches
+- Indexing plan (https://claude.ai/artifact/7rRsZ6AwBJN3KY2MFTg8yY), Stefan: "before we push anything to google ... a thorough plan for not getting marked as AI spam". Plan v3 had one switch: a published shop was indexable and in the sitemap at once.
+- `index_settings.stage` (0 to 4, migration 0028) decides which page types may be indexed. 0, the default and the fallback when anything is missing, makes every page `noindex, follow` and the sitemap empty. Stefan changes it in `/admin/google`; no deploy needed.
+- A shop page is indexable only when the publish job marked it (`shops.indexable_since`): score number, 2+ verified quotes behind earned points, within the stage's weekly cap (stage 1: 50 in total; 2: 25 a week; 3: 50 a week; 4: no cap). The paces are judgement, not a Google rule.
+- AI descriptions are drafts (`description_draft_nl`). Stefan chose to review them himself in `/admin/beschrijvingen`; until then the shop page shows facts only. Existing AI text moves to the draft in 0028.
+- Gids issues are noindex until a person approves each one in `/admin/gids` (and stage 3). Fallback issues never.
+- Sitemap lastmod is `data_changed_at`: it moves only when a shown fact changes, not on every crawl.

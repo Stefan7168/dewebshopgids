@@ -17,6 +17,8 @@ import { signupHeadline } from "@/lib/newsletter/core";
 import { getCategories, getPublishedShops } from "@/lib/shops/data";
 import { rootSlugOf } from "@/lib/shops/present";
 import { SITE } from "@/lib/site";
+import { guideIndexable, robotsFor } from "@/lib/seo/index-gate";
+import { getIndexStage } from "@/lib/seo/index-stage";
 import { PageLoading } from "@/components/page-loading";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -29,6 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: g.title_nl ?? `Webshopgids week ${g.iso_week}`,
     description: g.intro_nl ?? `De webshopgids van week ${g.iso_week}, ${g.iso_year}.`,
     alternates: { canonical: `${SITE.url}/gids/${g.slug}` },
+    // AI-written: for Google only after a person approved this issue in /admin/gids (migration 0028).
+    robots: robotsFor(guideIndexable(await getIndexStage(), g)),
   };
 }
 

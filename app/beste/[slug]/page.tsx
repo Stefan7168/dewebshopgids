@@ -17,6 +17,8 @@ import { keurmerkRowText, shopsByCity } from "@/lib/shops/keurmerk-check";
 import { getKeurmerkCheckDates } from "@/lib/shops/keurmerk-checked";
 import { onlineSince, productCountText, rankingExplanation, rootSlugOf, SUB_SCORE_NAMES, type PublicShop } from "@/lib/shops/present";
 import { SITE } from "@/lib/site";
+import { besteStageOk, robotsFor } from "@/lib/seo/index-gate";
+import { getIndexStage } from "@/lib/seo/index-stage";
 import { PageLoading } from "@/components/page-loading";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -40,6 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: data.topic.title,
     description: `${data.list.length} Nederlandse webshops voor ${data.category.name_nl.toLowerCase()}, gerangschikt op echtheidsscore. Met keurmerkcontrole en de bron van elke score.`,
     alternates: { canonical: `${SITE.url}/beste/${slug}` },
+    robots: robotsFor(besteStageOk(await getIndexStage())),
   };
 }
 

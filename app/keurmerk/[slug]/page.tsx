@@ -10,6 +10,8 @@ import { keurmerkPageBySlug, keurmerkShops } from "@/lib/keurmerk/pages";
 import { getPublishedShops } from "@/lib/shops/data";
 import { MIN_SHOPS_TO_INDEX } from "@/lib/shops/present";
 import { SITE } from "@/lib/site";
+import { keurmerkStageOk, robotsFor } from "@/lib/seo/index-gate";
+import { getIndexStage } from "@/lib/seo/index-stage";
 import { PageLoading } from "@/components/page-loading";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `Webshops met ${page.name}, gecontroleerd`,
     description: `Nederlandse woonwebshops waarvan we het ${page.name}-keurmerk zelf hebben gecontroleerd, gerangschikt op echtheidsscore.`,
     alternates: { canonical: `${SITE.url}/keurmerk/${page.slug}` },
-    robots: shops.length < MIN_SHOPS_TO_INDEX ? { index: false, follow: true } : undefined,
+    robots: robotsFor(shops.length >= MIN_SHOPS_TO_INDEX && keurmerkStageOk(await getIndexStage())),
   };
 }
 

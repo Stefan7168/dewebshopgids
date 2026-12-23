@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import postgres from "postgres";
 
 const PORT = Number(process.env.REST_PORT ?? 54321);
-const TABLES = new Set(["categories", "shops_public", "guides_public", "featured_public", "shop_popularity", "shop_tags", "shop_photos"]);
+const TABLES = new Set(["categories", "shops_public", "guides_public", "featured_public", "shop_popularity", "shop_tags", "shop_photos", "index_settings"]);
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 const OPS: Record<string, string> = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 

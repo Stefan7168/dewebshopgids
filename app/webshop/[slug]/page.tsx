@@ -23,6 +23,8 @@ import { shopAnswer, shopAnswerJsonLd, shopQuestion } from "@/lib/seo/shop-answe
 import { shopDescription, shopTitle } from "@/lib/seo/shop-meta";
 import { getLastChecked } from "@/lib/shops/last-checked";
 import { SITE } from "@/lib/site";
+import { robotsFor, shopIndexable } from "@/lib/seo/index-gate";
+import { getIndexStage } from "@/lib/seo/index-stage";
 import { PageLoading } from "@/components/page-loading";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -34,6 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: shopTitle(shop),
     description: shopDescription(shop),
     alternates: { canonical: `${SITE.url}/webshop/${shop.slug}` },
+    // Live for visitors, for Google only once the publish job's index gate marked it (migration 0028).
+    robots: robotsFor(shopIndexable(await getIndexStage(), shop)),
   };
 }
 

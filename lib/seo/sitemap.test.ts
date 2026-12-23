@@ -9,6 +9,9 @@ import { NOT_IN_SITEMAP, newestUpdate, sitemapCategories } from "./sitemap";
 // The static-page check renders the real sitemap with an empty database instead of parsing its source.
 vi.mock("@/lib/shops/data", () => ({ getCategories: async () => [], getPublishedShops: async () => [] }));
 vi.mock("@/lib/guide/data", () => ({ getGuides: async () => [] }));
+// The page-list check needs the static pages in the sitemap, which they are from stage 1.
+const stage = vi.hoisted(() => ({ value: 1 }));
+vi.mock("@/lib/seo/index-stage", () => ({ getIndexStage: async () => stage.value }));
 
 const cat = (id: string, slug: string, parent_id: string | null): Category =>
   ({ id, slug, name_nl: slug, parent_id, intro_nl: null, seo_title: null, sort_order: 0 }) as Category;
@@ -31,6 +34,16 @@ describe("sitemap rules", () => {
   it("uses the newest shop update as lastmod", () => {
     expect(newestUpdate([shop(1, "m", "2026-10-02"), shop(2, "m", "2026-10-28"), shop(3, "m", "2026-09-01")])).toBe("2026-10-28");
     expect(newestUpdate([])).toBeUndefined();
+  });
+
+  it("prefers the last change to a shown fact over the last crawl", () => {
+    expect(newestUpdate([{ ...shop(1, "m", "2026-10-28"), data_changed_at: "2026-10-02" }, shop(2, "m", "2026-10-01")])).toBe("2026-10-02");
+  });
+
+  it("is empty at index stage 0", async () => {
+    stage.value = 0;
+    expect(await sitemap()).toEqual([]);
+    stage.value = 1;
   });
 
   it("lists every static public page, or says why not", async () => {

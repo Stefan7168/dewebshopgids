@@ -9,6 +9,15 @@ import type { Category, PublicShop } from "./present";
 
 const SHOP_COLS =
   "id, slug, name, domain, category_id, platform, product_count_est, domain_first_seen, keurmerk, keurmerk_status, affiliate_available, price_level, has_physical_store, store_city, ships_from_country, score, score_version, score_label, description_nl, verified_badge_until, updated_at, status";
+/** Migration 0028 columns. Until it runs, reads fall back to SHOP_COLS and no shop is indexable. */
+const INDEX_COLS = `${SHOP_COLS}, indexable_since, data_changed_at`;
+const missingColumn = (e: { code?: string }) => e.code === "42703" || e.code === "PGRST204";
+
+/** One select on shops_public, with the 0028 columns when they exist. */
+async function selectShops<T>(run: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string; message: string } | null }>) {
+  const first = await run(INDEX_COLS);
+  return first.error && missingColumn(first.error) ? run(SHOP_COLS) : first;
+}
 
 function anon() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -38,10 +47,11 @@ export async function getPublishedShops(): Promise<PublicShop[]> {
   if (!db) return [];
   const all: PublicShop[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await db.from("shops_public").select(SHOP_COLS).order("id").range(from, from + PAGE - 1);
+    const { data, error } = await selectShops((cols) => db.from("shops_public").select(cols).order("id").range(from, from + PAGE - 1));
     if (error) throw new Error(`shops_public: ${error.message}`);
-    all.push(...(data as PublicShop[]));
-    if (data.length < PAGE) break;
+    const rows = (data ?? []) as unknown as PublicShop[];
+    all.push(...rows);
+    if (rows.length < PAGE) break;
   }
   const [tags, photos] = await Promise.all([getShopTags(db), getShopPhotos(db)]);
   if (!tags.size && !photos.size) return all;
@@ -83,10 +93,10 @@ export async function getShop(slug: string): Promise<PublicShop | null> {
   cacheLife("hours");
   const db = anon();
   if (!db) return null;
-  const { data, error } = await db.from("shops_public").select(SHOP_COLS).eq("slug", slug).maybeSingle();
+  const { data, error } = await selectShops((cols) => db.from("shops_public").select(cols).eq("slug", slug).maybeSingle());
   if (error) throw new Error(`shops_public: ${error.message}`);
   if (!data) return null;
-  const shop = data as PublicShop;
+  const shop = data as unknown as PublicShop;
   const photo = (await getShopPhotos(db, shop.id)).get(shop.id);
   return photo ? { ...shop, photo_path: photo } : shop;
 }

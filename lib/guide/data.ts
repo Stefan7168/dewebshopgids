@@ -7,8 +7,12 @@ import { cacheLife, cacheTag } from "next/cache";
 export type PublicGuide = {
   id: string; iso_year: number; iso_week: number; slug: string; title_nl: string | null; intro_nl: string | null;
   body_md: string | null; shop_ids: string[]; status: "published" | "sent" | "fallback"; published_at: string | null;
+  /** A person approved this issue for Google (migration 0028). Absent before that runs. */
+  index_approved_at?: string | null;
 };
 const COLS = "id, iso_year, iso_week, slug, title_nl, intro_nl, body_md, shop_ids, status, published_at";
+const INDEX_COLS = `${COLS}, index_approved_at`;
+const missingColumn = (e: { code?: string }) => e.code === "42703" || e.code === "PGRST204";
 
 function anon() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,12 +29,14 @@ export async function getGuides(): Promise<PublicGuide[]> {
   cacheLife("hours");
   const db = anon();
   if (!db) return [];
-  const { data, error } = await db.from("guides_public").select(COLS).order("slug", { ascending: false }).limit(200);
+  const run = (cols: string) => db.from("guides_public").select(cols).order("slug", { ascending: false }).limit(200);
+  let { data, error } = await run(INDEX_COLS);
+  if (error && missingColumn(error)) ({ data, error } = await run(COLS));
   if (error) {
     if (missing(error)) return [];
     throw new Error(`guides_public: ${error.message}`);
   }
-  return data as PublicGuide[];
+  return data as unknown as PublicGuide[];
 }
 
 export async function getGuide(slug: string): Promise<PublicGuide | null> {
@@ -38,10 +44,12 @@ export async function getGuide(slug: string): Promise<PublicGuide | null> {
   cacheLife("hours");
   const db = anon();
   if (!db) return null;
-  const { data, error } = await db.from("guides_public").select(COLS).eq("slug", slug).maybeSingle();
+  const run = (cols: string) => db.from("guides_public").select(cols).eq("slug", slug).maybeSingle();
+  let { data, error } = await run(INDEX_COLS);
+  if (error && missingColumn(error)) ({ data, error } = await run(COLS));
   if (error) {
     if (missing(error)) return null;
     throw new Error(`guides_public: ${error.message}`);
   }
-  return data as PublicGuide | null;
+  return data as unknown as PublicGuide | null;
 }

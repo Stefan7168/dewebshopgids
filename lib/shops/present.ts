@@ -40,6 +40,10 @@ export type PublicShop = {
   updated_at: string;
   /** `disputed` shows "In beoordeling" instead of the score (migration 0008). */
   status: "published" | "disputed";
+  /** Set by the publish job when the shop passed the index gate (migration 0028). Absent before that runs. */
+  indexable_since?: string | null;
+  /** Last change to a shown fact (migration 0028), for the sitemap lastmod. Absent before that runs. */
+  data_changed_at?: string;
   /** Hand-checked facts from `shop_tags` (migration 0025), e.g. "vintage". Absent until that runs. */
   tags?: string[];
   /** Approved owner photo in Storage (migration 0027). Absent without one or before that runs. */

@@ -347,12 +347,12 @@ export function mountMagazine(root: HTMLElement, data: MagazineData, onClose: ()
     const aspect = vw() / vh(), tanV = Math.tan((camera.fov * Math.PI) / 360);
     const fit = (hw: number, hh: number) => Math.max(hw / (tanV * aspect), hh / tanV);
     const closedX = flipped === 0 ? W / 2 : flipped === LEAVES ? -W / 2 : 0;
-    if (mode === "table") return { tx: W / 2, tz: 0.12, phi: 0.72, dist: fit(aspect < 1 ? 0.95 : 2.3, 1.25) };
+    if (mode === "table") return { tx: W / 2, tz: 0.12, phi: 0.95, dist: fit(aspect < 1 ? 0.95 : 2.3, 1.25) };
     const pageX = flipped === 0 ? W / 2 : flipped === LEAVES ? -W / 2 : side === "L" ? -W / 2 : W / 2;
     if (mode === "zoom") return { tx: pageX, tz: 0, phi: 1.5, dist: fit(W / 2 + 0.01, H / 2 + 0.01) };
-    if (single) return { tx: pageX, tz: 0.1, phi: 1.25, dist: fit(W / 2 + 0.05, H / 2 + 0.2) };
+    if (single) return { tx: pageX, tz: 0.1, phi: 1.46, dist: fit(W / 2 + 0.05, H / 2 + 0.2) };
     const hw = closedX ? W / 2 + 0.35 : W + 0.12, low = vh() < 520; // low: a phone on its side
-    return { tx: closedX, tz: low ? 0.05 : 0.09, phi: low ? 1.3 : 1.12, dist: fit(hw, H / 2 + (low ? 0.1 : 0.22)) };
+    return { tx: closedX, tz: low ? 0.05 : 0.09, phi: low ? 1.46 : 1.4, dist: fit(hw, H / 2 + (low ? 0.1 : 0.22)) };
   }
   function moveCamera(done?: () => void) { Object.assign(camT, view()); camDone = done ?? null; kick(); }
 

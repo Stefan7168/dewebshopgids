@@ -13,6 +13,7 @@ import { nightlySteps, runSteps } from "../pipeline/nightly";
 import { createFixtureFetch } from "../pipeline/test-utils/fixture-fetch";
 import { readFileSync } from "node:fs";
 import { createFakeAnthropic } from "./fake-anthropic";
+import { markIndexable } from "../pipeline/publish/index-mark";
 
 const SHOPS = [
   { domain: "houtatelier.test", name: "Houtatelier", category: "meubels" },
@@ -91,6 +92,8 @@ async function main() {
   const [collect] = await admin<{ summary: string }[]>`
     select summary from public.agent_runs where agent = 'score-collect' order by started_at desc limit 1`;
   assert.match(collect.summary, /instructions found in shop data/, "the injection on makerij.test is reported in agent_runs.summary");
+  const texts = await admin<{ draft: string | null; live: string | null }[]>`select description_draft_nl as draft, description_nl as live from public.shops where score is not null`;
+  assert.ok(texts.some((t) => t.draft) && texts.every((t) => t.live === null), "AI descriptions are drafts until a person approves them");
 
   // Email: the queue sends pre-notices to the shops' role addresses.
   console.log("\nsend-queue:", (await sendQueue(sql, sendEmail, "owner@e2e.test")).summary);
@@ -108,6 +111,15 @@ async function main() {
   });
   console.log("\nshops_public as anon:", visible);
   assert.equal(visible.length, prenotified.length, "pre-noticed shops are public after 7 days");
+  const [{ marked }] = await admin<{ marked: number }[]>`select count(*)::int as marked from public.shops where indexable_since is not null`;
+  assert.equal(marked, 0, "index stage 0: published shops stay out of Google");
+  // Stage 1, run as the pipeline role: shops with 2+ earned quotes get marked, then the stage-1 total caps it.
+  await admin`update public.index_settings set stage = 1`;
+  const ix = await markIndexable(sql);
+  console.log(ix.summary);
+  const [{ after }] = await admin<{ after: number }[]>`select count(*)::int as after from public.shops where indexable_since is not null and status = 'published'`;
+  assert.equal(after, ix.slugs.length, "the gate marks only published shops it reports");
+  await admin`update public.index_settings set stage = 0`;
 
   // Weekly gids: prepare from tonight's green run, the Editor's draft and approval, then publish.
   // The gids of next week covers shops published this week: move the clock to next Monday 06:00

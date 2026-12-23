@@ -9,6 +9,7 @@ import type { Sql } from "../../../agents/shared/audit";
 import { keurmerkText, onlineSince, productCountText, scoreDisplay, type PublicShop } from "../../../lib/shops/present";
 import type { PrenoticeSlots } from "../../../lib/email/prenotice";
 import { revalidate } from "../../disputes/enforce-removals";
+import { markIndexable } from "./index-mark";
 
 export const NOTICE_DAYS = 7;
 export const MAX_NOTICES_PER_NIGHT = 30; // Resend free sends 100 a day; leave room for other mail
@@ -128,7 +129,8 @@ export async function clearAuditLabels(sql: Sql): Promise<string[]> {
 export async function runPublish(sql: Sql): Promise<{ summary: string }> {
   const cleared = await clearAuditLabels(sql);
   const p = await publishDue(sql);
-  await revalidate([...cleared, ...p.slugs]);
+  const ix = await markIndexable(sql);
+  await revalidate([...new Set([...cleared, ...p.slugs, ...ix.slugs])]);
   const n = await sendPrenotices(sql);
-  return { summary: `${p.summary}. ${n.summary}. Live pages that now show their 30 to 40 score: ${cleared.length}` };
+  return { summary: `${p.summary}. ${n.summary}. Live pages that now show their 30 to 40 score: ${cleared.length}. ${ix.summary}` };
 }

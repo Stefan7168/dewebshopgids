@@ -40,6 +40,11 @@ const SHOP_COLS = "id, name, domain, product_count_est, platform, keurmerk_statu
 export async function collectBatches(sql: Sql, client: BatchClient): Promise<{ notes: string[]; failed: boolean }> {
   const notes: string[] = [];
   let failed = false;
+  // Migration 0028: AI text is a draft until a person approves it in /admin/beschrijvingen. Without that
+  // column no AI text is written at all, so nothing unreviewed reaches a public page.
+  const [{ drafts }] = await sql<{ drafts: boolean }[]>`
+    select exists (select 1 from information_schema.columns
+                   where table_schema = 'public' and table_name = 'shops' and column_name = 'description_draft_nl') as drafts`;
   const open = await sql<{ id: string; batch_id: string }[]>`
     select id, batch_id from public.score_runs where batch_status in ('submitted', 'in_progress') order by started_at`;
   for (const run of open) {
@@ -75,8 +80,13 @@ export async function collectBatches(sql: Sql, client: BatchClient): Promise<{ n
         await tx`
           update public.shops set score = ${s.total}, score_version = ${s.scoreVersion}, score_label = ${label},
             price_level = ${p.priceLevel}, has_physical_store = ${p.hasPhysicalStore}, store_city = ${p.storeCity},
-            ships_from_country = ${p.shipsFromCountry}, description_nl = coalesce(${p.descriptionNl}, description_nl)
+            ships_from_country = ${p.shipsFromCountry}
           where id = ${o.shopId}`;
+        // A new draft only while no person has reviewed this shop's text (approved or rejected).
+        if (drafts && p.descriptionNl)
+          await tx`
+            update public.shops set description_draft_nl = ${p.descriptionNl}
+            where id = ${o.shopId} and description_nl is null and description_reviewed_at is null`;
         scored++;
       }
       await tx`

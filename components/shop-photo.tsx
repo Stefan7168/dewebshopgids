@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 /**
  * A shop's photo, or a calm empty placeholder while we have none.
  * The photo source is not decided yet (owner uploads or screenshots, see DECISIONS.md 2026-12-23),
- * so every shop shows the placeholder for now. The placeholder is decorative: a porcelain tile
- * with the shop's first letter in the heading serif, hidden from screen readers.
+ * so every shop shows the placeholder for now. The placeholder is decorative and hidden from screen
+ * readers: a low strip on the shop page, a porcelain tile with the first letter in lists.
  */
 export function ShopPhoto({
   name,
@@ -22,6 +22,17 @@ export function ShopPhoto({
     variant === "hero" ? "aspect-[2/1] w-full rounded-lg" : "size-16 rounded-md",
     className,
   );
+  if (!src && variant === "hero") {
+    // Without a photo the hero is a low, quiet strip, so it does not push the facts and the
+    // "Naar de webshop" button down the page.
+    const initial = name.trim().charAt(0).toUpperCase() || "?";
+    return (
+      <div className="flex h-16 w-full items-center gap-3 rounded-lg border border-dashed bg-secondary/50 px-4" aria-hidden>
+        <span className="text-2xl font-semibold leading-none text-primary/40 [font-family:var(--font-serif),Georgia,serif]">{initial}</span>
+        <span className="text-sm text-muted-foreground">Nog geen foto</span>
+      </div>
+    );
+  }
   if (src) {
     return (
       <div className={box}>
@@ -33,17 +44,9 @@ export function ShopPhoto({
   const initial = name.trim().charAt(0).toUpperCase() || "?";
   return (
     <div className={box} aria-hidden>
-      <div
-        className={cn(
-          "absolute border border-primary/20",
-          variant === "hero" ? "inset-3 rounded-md" : "inset-1.5 rounded-[3px]",
-        )}
-      />
-      <div className="flex size-full flex-col items-center justify-center gap-2 text-primary/40">
-        <span className={cn("font-semibold leading-none [font-family:var(--font-serif),Georgia,serif]", variant === "hero" ? "text-6xl" : "text-2xl")}>
-          {initial}
-        </span>
-        {variant === "hero" && <span className="text-sm text-muted-foreground">Nog geen foto</span>}
+      <div className="absolute inset-1.5 rounded-[3px] border border-primary/20" />
+      <div className="flex size-full items-center justify-center text-primary/40">
+        <span className="text-2xl font-semibold leading-none [font-family:var(--font-serif),Georgia,serif]">{initial}</span>
       </div>
     </div>
   );

@@ -74,8 +74,11 @@ export function scoreDisplay(s: Pick<PublicShop, "score" | "score_label"> & { st
   return { kind: "number", value: s.score };
 }
 
-/** Plan v3 section 9: category pages with fewer shops stay out of the index and the sitemap. */
-export const MIN_SHOPS_TO_INDEX = 5;
+/**
+ * Category and keurmerk pages with fewer shops stay out of the index, the sitemap and llms.txt.
+ * 15, the same bar as /beste lists (MIN_SHOPS_PER_LIST): no thin list pages in Google (DECISIONS.md 2026-12-23).
+ */
+export const MIN_SHOPS_TO_INDEX = 15;
 
 /** A main category other than the launch one (Wonen) shows on the home page, the header and llms.txt only from this many shops. */
 export const MIN_SHOPS_TO_PROMOTE = 30;

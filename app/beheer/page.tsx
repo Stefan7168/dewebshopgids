@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ClaimRequestForm } from "@/components/claim-forms";
+import { CopyCode } from "@/components/copy-code";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { listedEmbed } from "@/lib/badge/svg";
-import { CLAIMABLE_STATUSES } from "@/lib/claims/core";
+import { CLAIMABLE_STATUSES, CLAIM_VALID_DAYS } from "@/lib/claims/core";
+import { photosOpen } from "@/lib/photos/open";
 import { SITE } from "@/lib/site";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -31,29 +33,31 @@ async function Body({ searchParams }: { searchParams: Search }) {
   if (!shop) {
     return (
       <p>
-        Open deze pagina via de pagina van je webshop: onderaan staat &ldquo;Is dit jouw webshop?&rdquo;. Of ga naar de{" "}
-        <Link href="/" className="underline">
-          homepage
+        Zoek eerst je webshop op. Onderaan de pagina van je webshop staat &ldquo;Is dit jouw webshop?&rdquo;.{" "}
+        <Link href="/zoeken" className="underline">
+          Zoek je webshop
         </Link>
-        .
       </p>
     );
   }
+  const what = (await photosOpen()) ? "je beschrijving en foto" : "je beschrijving";
   return (
     <>
       <p>
-        Hoort <strong>{shop.name}</strong> ({shop.domain}) bij jou? Dan kun je zelf de beschrijving op je pagina aanpassen. We sturen een link naar een adres op {shop.domain}; na een korte controle staat je tekst online.
+        Hoort <strong>{shop.name}</strong> bij jou? Dan pas je zelf {what} aan. Gratis, en zonder account.
       </p>
-      <p className="text-sm text-muted-foreground">
-        Je score en je plaats in de lijsten veranderen hier niet door. Klopt er een gegeven niet? Gebruik dan{" "}
-        <Link href={`/herbeoordeling?shop=${shop.slug}`} rel="nofollow" className="underline">
-          herbeoordeling
-        </Link>
-        .
-      </p>
+      <ol className="flex list-decimal flex-col gap-1 pl-5">
+        <li>Vul hieronder een e-mailadres op {shop.domain} in.</li>
+        <li>Open de link uit de mail. Die werkt {CLAIM_VALID_DAYS} dagen.</li>
+        <li>Pas {what} aan. Wij kijken alles na; binnen 2 werkdagen staat het online.</li>
+      </ol>
       <ClaimRequestForm slug={shop.slug} domain={shop.domain} />
       <p className="text-sm text-muted-foreground">
-        Met dezelfde link kun je ook de{" "}
+        Je score en je plek in de lijsten veranderen hier niet door. Klopt er een gegeven niet? Vraag dan een{" "}
+        <Link href={`/herbeoordeling?shop=${shop.slug}`} rel="nofollow" className="underline">
+          herbeoordeling
+        </Link>{" "}
+        aan. Met dezelfde link kun je ook de{" "}
         <Link href="/geverifieerd" className="underline">
           badge Geverifieerd
         </Link>{" "}
@@ -65,13 +69,7 @@ async function Body({ searchParams }: { searchParams: Search }) {
           Wil je laten zien dat je in De Webshopgids staat? Plak deze code op je site. Het is gratis en niet verplicht, en het verandert niets aan je score
           of je plaats in de lijsten.
         </p>
-        <textarea
-          readOnly
-          aria-label="Code voor je site"
-          rows={4}
-          className="w-full rounded-md border p-3 font-mono text-xs"
-          defaultValue={listedEmbed(shop.slug)}
-        />
+        <CopyCode code={listedEmbed(shop.slug)} label="Code voor je site" />
         {shop.status === "prenotified" && (
           <p className="text-sm text-muted-foreground">De afbeelding verschijnt zodra je pagina in de gids staat.</p>
         )}

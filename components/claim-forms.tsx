@@ -9,7 +9,14 @@ import { ACCEPTED_TYPES, MIN_HEIGHT, MIN_WIDTH } from "@/lib/photos/core";
 
 export function ClaimRequestForm({ slug, domain }: { slug: string; domain: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(requestClaim, null);
-  if (state?.ok) return <p role="status">{state.message}</p>;
+  if (state?.ok) {
+    return (
+      <div role="status" className="flex flex-col gap-1 rounded-md border p-4">
+        <p className="font-medium">{state.message}</p>
+        <p className="text-sm text-muted-foreground">Geen mail binnen 10 minuten? Kijk in je spam, of vraag morgen een nieuwe link aan.</p>
+      </div>
+    );
+  }
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="shop" value={slug} />
@@ -17,7 +24,7 @@ export function ClaimRequestForm({ slug, domain }: { slug: string; domain: strin
         <label htmlFor="claim-email" className="font-medium">
           E-mailadres op {domain}
         </label>
-        <Input id="claim-email" name="email" type="email" required autoComplete="email" className="h-11" />
+        <Input id="claim-email" name="email" type="email" required autoComplete="email" inputMode="email" placeholder={`info@${domain}`} className="h-11" />
         <p className="text-sm text-muted-foreground">We bewaren dit adres niet. Staat er een algemeen adres op je site, dan sturen we de link daarheen.</p>
       </div>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />

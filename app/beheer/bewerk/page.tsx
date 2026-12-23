@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BadgeCheckout } from "@/components/badge-checkout";
 import { DescriptionForm, PhotoForm } from "@/components/claim-forms";
@@ -15,10 +16,10 @@ type Search = Promise<{ t?: string }>;
 
 async function Body({ searchParams }: { searchParams: Search }) {
   const { t } = await searchParams;
-  if (!isTokenShape(t) || !process.env.SUPABASE_SERVICE_ROLE_KEY) return <p>Deze link klopt niet. Open de link uit je e-mail opnieuw.</p>;
+  if (!isTokenShape(t) || !process.env.SUPABASE_SERVICE_ROLE_KEY) return <LinkProblem text="Deze link werkt niet. Open de link uit je mail opnieuw; kopieer hem helemaal als hij over twee regels staat." />;
   const db = createServiceClient();
   const { data: claim } = await db.from("shop_claims").select("shop_id, expires_at").eq("token_hash", hashToken(t)).maybeSingle();
-  if (!claim || new Date(claim.expires_at) < new Date()) return <p>Deze link is verlopen. Vraag een nieuwe aan via de pagina van je webshop.</p>;
+  if (!claim || new Date(claim.expires_at) < new Date()) return <LinkProblem text="Deze link is verlopen. Vraag gratis een nieuwe aan op de pagina van je webshop." />;
   const { data: shop } = await db.from("shops").select("name, description_nl, status, score, verified_badge_until, stripe_subscription_id").eq("id", claim.shop_id).single();
   const { data: open } = await db.from("shop_edits").select("description_nl").eq("shop_id", claim.shop_id).eq("status", "pending").maybeSingle();
   // Missing tables (migration 0027 not run yet) read as "no photo, uploads closed".
@@ -44,6 +45,17 @@ async function Body({ searchParams }: { searchParams: Search }) {
       )}
       {shop && <BadgeCheckout token={t} shop={shop} hasSubscription={Boolean(shop.stripe_subscription_id)} />}
     </>
+  );
+}
+
+function LinkProblem({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p>{text}</p>
+      <Link href="/zoeken" className="inline-flex h-11 items-center justify-center self-start rounded-md border px-4 font-medium">
+        Zoek je webshop
+      </Link>
+    </div>
   );
 }
 

@@ -63,7 +63,7 @@ export async function requestClaim(_prev: FormState, formData: FormData): Promis
     if (error) throw new Error(error.message);
     await sendEmail(to, claimEmail(shop.name, token), `claim/${claim.id}`);
     const where = to === email ? to : `het adres dat op ${shop.domain} staat`;
-    return { ok: true, message: `We hebben een link gestuurd naar ${where}. Daarmee kun je ${CLAIM_VALID_DAYS} dagen je beschrijving aanpassen.` };
+    return { ok: true, message: `Link verstuurd naar ${where}. Open hem binnen ${CLAIM_VALID_DAYS} dagen.` };
   } catch (err) {
     console.error("claim request failed", err);
     return { ok: false, message: "Er ging iets mis. Probeer het later nog eens of mail ons." };

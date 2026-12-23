@@ -226,17 +226,24 @@ async function ShopDetails({ params }: Props) {
         </Link>
         {" of laat deze webshop verwijderen."}
       </p>
-      <p className="text-sm text-muted-foreground">
-        Is dit jouw webshop?{" "}
-        <Link href={`/beheer?shop=${shop.slug}`} rel="nofollow" className="underline">
-          Pas je beschrijving aan
-        </Link>{" "}
-        of lees over de{" "}
-        <Link href="/geverifieerd" className="underline">
-          badge Geverifieerd
-        </Link>
-        .
-      </p>
+      <section aria-labelledby="eigenaar" className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+        <h2 id="eigenaar" className="font-semibold">Is dit jouw webshop?</h2>
+        <p className="text-sm text-muted-foreground">
+          Pas gratis je eigen beschrijving aan. Je score en je plek in de lijsten veranderen er niet door.
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link
+            href={`/beheer?shop=${shop.slug}`}
+            rel="nofollow"
+            className="inline-flex h-11 items-center justify-center rounded-md border border-primary px-4 font-medium text-primary hover:bg-secondary"
+          >
+            Je pagina beheren
+          </Link>
+          <Link href="/geverifieerd" className="inline-flex min-h-11 items-center text-sm underline">
+            Over de badge Geverifieerd
+          </Link>
+        </div>
+      </section>
       <Suspense fallback={null}>
         <SimilarShops shop={shop} categories={categories} />
       </Suspense>

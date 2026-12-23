@@ -163,3 +163,12 @@ Record every decision that deviates from or adds to the plan. Newest first. Form
 - The owner ticks two boxes: they hold the rights, and no people are on the photo (no face data, see the 2026-10-28 claim decision). A person approves every photo in `/admin/fotos`.
 - The server re-encodes every upload with sharp (WebP, long side 1600 px, metadata such as GPS dropped). The browser shrinks large phone photos first, because Vercel refuses bodies over 4.5 MB. Pending uploads sit in a private bucket; approved photos in a public one. Supabase free plan: 1 GB storage, about 200 KB per photo.
 - A purge of a removed shop deletes the photo rows and files a needs-human escalation to delete the storage files (SQL cannot delete them).
+
+## 2026-12-23: 3D magazine mode for the gids, off by default
+- Stefan (2026-12-23) asked for a "3D magazine": the gids as a paper magazine on a table, with bending pages, zoom and touch. It is not in plan v3. A prototype came first (`/mnt/project-files/prototypes/3d-magazine/`), then this build.
+- It is a mode on `/gids/[slug]`, not a new page: the button "Blader door de gids" opens an overlay. The plain page underneath stays the source for search engines, screen readers and the email. Switch: `MAGAZINE_3D=1`. Unset means no button and no extra code on the page.
+- New dependency: `three` (MIT). It is in its own chunk and loads only after the click. Pages are drawn in the browser on a canvas from the same published guide and shop data (`lib/guide/magazine.ts`), so there is no weekly image job that can fail before the Thursday send.
+- Per-shop text: `body_md` is cut at its headings; a heading that starts with a shop's name opens that shop's block. No migration and no change to the Guide Editor. A shop without a block shows its own description.
+- Links in the magazine go to our own `/webshop/` pages as real anchors over the canvas, never straight to `/go/`. The contents page carries the ranking disclosure above the list. Shop photos use `shopPhotoUrl()`; without a photo the page shows the empty placeholder.
+- Not done yet: analytics events for a plain-versus-3D comparison, sound, the table objects as navigation (archive, sign-up card), and a check on real iPad and iPhone hardware.
+

@@ -12,8 +12,29 @@ const AI_BOTS =
   "GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|CCBot|Amazonbot|meta-externalagent|DuckAssistBot|MistralAI-User|cohere-ai|Bytespider";
 export const HTML_LIMITED_BOTS = new RegExp(`${NEXT_DEFAULT_BOTS}|${AI_BOTS}`, "i");
 
+// Baseline security headers for every response. No page is meant to be framed (the badge and
+// "Vermeld op" embeds are <img> tags), so framing is refused. No full CSP: inline Next.js scripts
+// would need nonces, which turns every prerendered page dynamic. Vercel adds HSTS itself.
+export const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+];
+export const BADGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  poweredByHeader: false,
+  async headers() {
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // These headers replace the ones a route handler sets, so the badge SVGs keep their own
+      // strict policy here (the later rule wins for the same key).
+      { source: "/badge/:path*", headers: [{ key: "Content-Security-Policy", value: BADGE_CSP }] },
+    ];
+  },
   // Pages for slugs unknown at build serve the shell, then cache the URL-specific render (ISR).
   partialPrefetching: true,
   htmlLimitedBots: HTML_LIMITED_BOTS,

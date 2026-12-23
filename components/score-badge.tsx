@@ -20,7 +20,7 @@ export function ScoreBadge({ shop, size = "sm" }: { shop: Pick<PublicShop, "scor
         >
           <span>{d.value}</span>
           {size === "lg" ? (
-            <span aria-hidden className="mt-1 font-sans text-[0.6875rem] font-normal text-muted-foreground">van 100</span>
+            <span aria-hidden className="mt-1 font-sans text-[0.6875rem] font-normal leading-none text-muted-foreground">van 100</span>
           ) : null}
           <span className="sr-only"> van 100</span>
         </div>

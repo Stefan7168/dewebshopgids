@@ -67,3 +67,13 @@ npm run dev:local   # http://localhost:3000 with the demo data, no Supabase acco
 ## 7. Release
 
 PRs merge when `check` (lint, typecheck, vitest, build) and `db` are green (Stefan's rule, 2026-10-28). Vercel deploys `main` to production. Pages that depend on shop data are cached under the tag `shops`; the publish job calls `/api/revalidate`, and the cache also expires hourly.
+
+## 8. Google index stages
+
+What Google may index is set in `/admin/google` (index stage 0 to 4, weekly cap; rules in `lib/seo/index-gate.ts`). After every stage change, and on launch day, run the read-only check:
+
+```
+npm run seo:index-check -- https://dewebshopgids.nl
+```
+
+It fetches robots.txt, the sitemap, every sitemap page and the pages they link to, as Googlebot. It fails when a sitemap page lacks a title, description or self canonical in `<head>` or says noindex, and when a page outside the sitemap is indexable. With Basic Auth still on, add `INDEX_CHECK_AUTH=user:password` in front. Stage changes reach pages within an hour (cache tag `shops`).

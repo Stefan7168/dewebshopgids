@@ -9,6 +9,7 @@
     "test": "vitest run",
     "test:db": "scripts/db/test.sh",
     "test:e2e": "scripts/e2e/run.sh",
+    "seo:index-check": "tsx scripts/seo/index-check.ts",
     "db:dev": "scripts/dev/setup.sh",
     "dev:local": "scripts/dev/run.sh",
     "design:mirror": "scripts/design-mirror/run.sh"

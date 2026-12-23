@@ -35,8 +35,8 @@ export default async function Home() {
       <SiteHeader />
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-8 flex flex-col gap-8">
         <section className="flex flex-col gap-3">
-          <h1 className="text-3xl font-bold">{headline}</h1>
-          <p className="text-lg">
+          <h1 className="text-4xl text-primary sm:text-5xl">{headline}</h1>
+          <p className="text-lg leading-relaxed">
             Nederlandse webshops voor {scope}, gecontroleerd op feiten: hoe lang ze online zijn, hoeveel producten ze
             hebben, welk keurmerk ze echt hebben, en een echtheidsscore van 1 tot 100.
           </p>
@@ -44,6 +44,20 @@ export default async function Home() {
             Elke score rekenen we uit met een vast model op basis van wat letterlijk op de site staat.{" "}
             <Link href="/over" className="underline">Over ons</Link>
           </p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <Link
+              href="/top-25"
+              className="inline-flex min-h-12 items-center rounded-md bg-primary px-5 font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Bekijk de top 25
+            </Link>
+            <Link
+              href="/zoeken"
+              className="inline-flex min-h-12 items-center rounded-md border border-primary/40 bg-card px-5 font-medium text-primary hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Zoek een webshop
+            </Link>
+          </div>
         </section>
         {roots.map((root) => {
           const subs = categories.filter((c) => c.parent_id === root.id);
@@ -58,9 +72,9 @@ export default async function Home() {
               <ul className="grid grid-cols-2 gap-2">
                 {subs.map((c) => (
                   <li key={c.id}>
-                    <Link href={`/categorie/${c.slug}`} className="flex h-full flex-col rounded-lg border p-3 hover:bg-muted">
+                    <Link href={`/categorie/${c.slug}`} className="flex h-full flex-col rounded-lg border bg-card p-3 transition-colors hover:border-primary/60">
                       <span className="font-medium">{c.name_nl}</span>
-                      <span className="text-xs text-muted-foreground">{shopsInCategory(shops, c, categories).length} webshops</span>
+                      <span className="text-sm text-muted-foreground">{shopsInCategory(shops, c, categories).length} webshops</span>
                     </Link>
                   </li>
                 ))}

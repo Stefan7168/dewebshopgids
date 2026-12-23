@@ -4,7 +4,7 @@ import { SITE } from "@/lib/site";
 // Footer identity on every public page (CLAUDE.md section 7).
 export function SiteFooter() {
   return (
-    <footer className="w-full border-t text-xs py-8">
+    <footer className="w-full border-t bg-muted text-sm py-10">
       <div className="max-w-3xl mx-auto px-4 flex flex-col gap-2">
         <div className="flex flex-wrap gap-x-4">
           <Link href="/gids" className="inline-flex min-h-8 items-center underline">

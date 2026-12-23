@@ -6,7 +6,7 @@ import { promotedRoots } from "@/lib/shops/present";
 import { SITE } from "@/lib/site";
 
 const SHORT_NAME: Record<string, string> = { "tuin-buiten": "Tuin", "eten-drinken": "Eten", "sieraden-accessoires": "Sieraden" };
-const LINK = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
+const LINK = "inline-flex min-h-11 items-center whitespace-nowrap underline-offset-4 hover:underline";
 
 export async function SiteHeader() {
   const [categories, shops, guides] = await Promise.all([getCategories(), getPublishedShops(), getGuides()]);
@@ -16,14 +16,18 @@ export async function SiteHeader() {
     ...(guides.length ? [{ href: "/gids", label: "Gids" }] : []),
   ];
   return (
-    <header className="w-full border-b">
+    <header className="w-full border-b bg-card">
       <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-        <Link href="/" className="inline-flex min-h-11 items-center font-semibold">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap font-semibold sm:text-lg text-primary [font-family:var(--font-serif),Georgia,serif]">
+          {/* Small Delft tile, the same shape as the score badge. */}
+          <span aria-hidden className="hidden h-5 w-5 shrink-0 sm:inline-block rounded-[3px] border-2 border-primary p-[2px]">
+            <span className="block h-full w-full rounded-[1px] border border-primary/50" />
+          </span>
           {SITE.name}
         </Link>
-        <nav aria-label="Hoofdmenu" className="flex items-center gap-4 text-sm">
+        <nav aria-label="Hoofdmenu" className="flex items-center gap-3 text-sm sm:gap-4">
           {/* Up to two items fit next to the name at 390 px; more go in a menu that needs no JavaScript. */}
-          <div className={items.length > 2 ? "hidden sm:flex items-center gap-4" : "flex items-center gap-4"}>
+          <div className={items.length > 2 ? "hidden sm:flex items-center gap-4" : "flex items-center gap-3 sm:gap-4"}>
             {items.map((i) => (
               <Link key={i.href} href={i.href} className={LINK}>
                 {i.label}

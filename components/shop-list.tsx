@@ -19,13 +19,13 @@ export function ShopList({ shops, listName, disclosure }: { shops: PublicShop[];
           const since = onlineSince(s.domain_first_seen);
           return (
             <li key={s.id}>
-              <Link href={`/webshop/${s.slug}`} className="flex gap-4 rounded-lg border p-4 hover:bg-muted">
+              <Link href={`/webshop/${s.slug}`} className="flex gap-4 rounded-lg border bg-card p-4 transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <ScoreBadge shop={s} />
                 <div className="min-w-0 flex flex-col gap-1">
-                  <span className="font-semibold">{s.name}</span>
+                  <span className="text-lg font-semibold leading-snug">{s.name}</span>
                   <span className="text-sm text-muted-foreground break-words">{s.domain}</span>
-                  {s.description_nl && <span className="text-sm line-clamp-2">{s.description_nl}</span>}
-                  <span className="text-xs text-muted-foreground">
+                  {s.description_nl && <span className="line-clamp-2">{s.description_nl}</span>}
+                  <span className="text-sm text-muted-foreground">
                     {[since ? `Online sinds ${since}` : null, keurmerkRowText(s)]
                       .filter(Boolean)
                       .join(" · ")}

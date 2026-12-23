@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Geist, Source_Serif_4 } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Analytics } from "@/components/analytics";
 import { UtmCapture } from "@/components/utm-capture";
@@ -22,6 +22,12 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
+const serif = Source_Serif_4({
+  variable: "--font-serif",
+  display: "swap",
+  subsets: ["latin"],
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -29,7 +35,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="nl" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
+      <body className={`${geistSans.className} ${serif.variable} antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

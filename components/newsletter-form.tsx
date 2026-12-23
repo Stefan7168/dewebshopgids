@@ -35,7 +35,7 @@ export function NewsletterForm({ headline, source }: { headline: string; source:
         </form>
       )}
       {state && !state.ok && <p className="text-sm text-red-700">{state.message}</p>}
-      <p className="text-xs text-muted-foreground">Je krijgt eerst een mail om te bevestigen. Afmelden kan altijd met één klik.</p>
+      <p className="text-sm text-muted-foreground">Je krijgt eerst een mail om te bevestigen. Afmelden kan altijd met één klik.</p>
     </section>
   );
 }

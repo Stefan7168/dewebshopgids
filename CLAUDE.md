@@ -69,5 +69,8 @@ Secrets never go in the repo. `.env.example` lists every variable. Production se
 - PRs touching `app/` or `components/`: works at 390 px; Playwright screenshots and Lighthouse mobile 90+ once that CI step exists (task 18).
 - Role tests for every new table and policy.
 
+## 8b. Design mirror
+A private Claude Design canvas mirrors every public page 1:1 (https://claude.ai/artifact/3ninZ5dxDXvL1vz59XB8gy). Every change that alters what a public page looks like (`app/`, `components/`, `app/globals.css`, `tailwind.config.ts`) ends with `npm run design:mirror` and a republish of the canvas, as in `scripts/design-mirror/README.md`. If you cannot republish (no Artifacts tool), say so in your report. Never edit the canvas by hand; change the code.
+
 ## 9. Slicing
 One migration PR per feature group, migration first in its own PR. One PR is one pipeline step, page, component or agent.

@@ -10,7 +10,8 @@
     "test:db": "scripts/db/test.sh",
     "test:e2e": "scripts/e2e/run.sh",
     "db:dev": "scripts/dev/setup.sh",
-    "dev:local": "scripts/dev/run.sh"
+    "dev:local": "scripts/dev/run.sh",
+    "design:mirror": "scripts/design-mirror/run.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.134.0",

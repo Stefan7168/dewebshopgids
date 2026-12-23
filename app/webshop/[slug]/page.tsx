@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/json-ld";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { ShopList } from "@/components/shop-list";
 import { ScoreBadge } from "@/components/score-badge";
+import { ShopPhoto } from "@/components/shop-photo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { KEURMERK_PAGES } from "@/lib/keurmerk/pages";
@@ -15,7 +16,7 @@ import { cachedToday, getCategories, getPublishedShops, getShop } from "@/lib/sh
 import { getEarnedSubScores } from "@/lib/shops/evidence";
 import { getScoreChanges } from "@/lib/shops/score-history";
 import { dutchDate } from "@/lib/shops/score-history-rules";
-import { countryName, hasVerifiedBadge, keurmerkText, onlineSince, priceLevelText, productCountText, scoreDisplay, similarShops, SUB_SCORE_NAMES, type Category, type PublicShop } from "@/lib/shops/present";
+import { countryName, hasVerifiedBadge, keurmerkText, onlineSince, priceLevelText, productCountText, scoreDisplay, shopPhotoUrl, similarShops, SUB_SCORE_NAMES, type Category, type PublicShop } from "@/lib/shops/present";
 import { shopAnswer, shopAnswerJsonLd, shopQuestion } from "@/lib/seo/shop-answer";
 import { shopDescription, shopTitle } from "@/lib/seo/shop-meta";
 import { getLastChecked } from "@/lib/shops/last-checked";
@@ -167,6 +168,7 @@ async function ShopDetails({ params }: Props) {
           )}
         </div>
       </div>
+      <ShopPhoto name={shop.name} src={shopPhotoUrl(shop)} variant="hero" className="max-h-80" />
       <section aria-labelledby="kort-antwoord" className="flex flex-col gap-1 rounded-lg border p-4">
         <h2 id="kort-antwoord" className="font-semibold">{shopQuestion(shop)}</h2>
         <p>

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { RankingDisclosure } from "@/components/ranking-disclosure";
 import { ScoreBadge } from "@/components/score-badge";
+import { ShopPhoto } from "@/components/shop-photo";
 import { keurmerkRowText } from "@/lib/shops/keurmerk-check";
-import { onlineSince, type PublicShop } from "@/lib/shops/present";
+import { onlineSince, shopPhotoUrl, type PublicShop } from "@/lib/shops/present";
 import { SITE } from "@/lib/site";
 
 /** A ranked list: disclosure directly above, ItemList markup, no paid entries inside. */
@@ -21,7 +22,7 @@ export function ShopList({ shops, listName, disclosure }: { shops: PublicShop[];
             <li key={s.id}>
               <Link href={`/webshop/${s.slug}`} className="flex gap-4 rounded-lg border bg-card p-4 transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <ScoreBadge shop={s} />
-                <div className="min-w-0 flex flex-col gap-1">
+                <div className="min-w-0 flex-1 flex flex-col gap-1">
                   <span className="text-lg font-semibold leading-snug">{s.name}</span>
                   <span className="text-sm text-muted-foreground break-words">{s.domain}</span>
                   {s.description_nl && <span className="line-clamp-2">{s.description_nl}</span>}
@@ -31,6 +32,8 @@ export function ShopList({ shops, listName, disclosure }: { shops: PublicShop[];
                       .join(" · ")}
                   </span>
                 </div>
+                {/* From 640 px only: on a phone a second square leaves the name too little room. */}
+                <ShopPhoto name={s.name} src={shopPhotoUrl(s)} variant="thumb" className="hidden sm:block" />
               </Link>
             </li>
           );

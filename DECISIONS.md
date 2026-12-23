@@ -152,3 +152,8 @@ Record every decision that deviates from or adds to the plan. Newest first. Form
 ## 2026-12-23: Light only, dark mode removed
 - The dark palette never reached the browser: Tailwind dropped the unused `.dark` block, so visitors with a dark system setting saw the light site anyway, while `next-themes` still shipped JavaScript and set a class.
 - Removed `next-themes`, the `.dark` tokens and `darkMode` in the Tailwind config. The site is light only, in the Delft-blue palette. A real dark mode would need its own design and contrast check for every component.
+
+## 2026-12-23: Shop photo placeholder, source still open
+- Stefan (2026-12-23): "we will use shop photos, empty placeholder for now". Shop pages show a wide placeholder under the heading; list rows show a small one from 640 px (on a phone a second square leaves the shop name too little room).
+- No database column and no upload yet. The source is Stefan's open decision: owner uploads (storage, moderation, faces, rights) or screenshots (lawyer question). `shopPhotoUrl()` in `lib/shops/present.ts` is the single place to wire it in.
+- The gids has no per-shop blocks yet (`body_md` is one text), so it gets photos together with the 3D magazine work.

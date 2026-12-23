@@ -1,5 +1,4 @@
-import { JsonLd } from "@/components/json-ld";
-import { faqJsonLd, type Faq } from "@/lib/seo/faq";
+import type { Faq } from "@/lib/seo/faq";
 
 export function FaqSection({ faqs }: { faqs: readonly Faq[] }) {
   if (faqs.length === 0) return null;
@@ -14,7 +13,6 @@ export function FaqSection({ faqs }: { faqs: readonly Faq[] }) {
           <p className="pb-3 text-sm">{f.a}</p>
         </details>
       ))}
-      <JsonLd data={faqJsonLd(faqs)} />
     </section>
   );
 }

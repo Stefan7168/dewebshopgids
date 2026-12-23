@@ -54,28 +54,16 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-async function CategoryDetails({ params, searchParams }: Props) {
+/** Everything above the filters. It needs no search params, so it is part of the cached page render
+ * and the intro (the largest paint on a phone) arrives with the first HTML instead of streaming later. */
+async function CategoryHeader({ params }: Pick<Props, "params">) {
   const data = await load((await params).slug);
   if (!data) notFound();
-  const { category, parent, children, shops, allShops, categories, featured } = data;
-  const filters = parseFilters(await searchParams);
-  const shown = applyFilters(shops, filters);
-  const crumbs = [parent, category].filter((c) => c !== undefined);
+  const { category, parent, children, shops, allShops, categories } = data;
   const content = CATEGORY_CONTENT[category.slug];
   const updatedOn = lastUpdated(shops);
-  // Internal link block: sibling subcategories with shops, or for a main category the other promoted
-  // main categories (hidden ones stay unlinked until they have enough shops).
-  const siblings = (category.parent_id ? categories : promotedRoots(categories, allShops)).filter(
-    (c) => c.id !== category.id && c.parent_id === category.parent_id && shopsInCategory(allShops, c, categories).length > 0,
-  );
-  // Lists for this category and its subcategories.
-  const lists = liveTopics(allShops, categories).filter((t) => {
-    const c = categories.find((x) => x.slug === t.categorySlug);
-    return c !== undefined && (c.id === category.id || c.parent_id === category.id);
-  });
-
   return (
-    <div className="flex flex-col gap-6">
+    <>
       <nav aria-label="Kruimelpad" className="text-sm text-muted-foreground flex flex-wrap gap-1">
         <Link href="/" className="underline">Home</Link>
         {parent && (
@@ -101,6 +89,32 @@ async function CategoryDetails({ params, searchParams }: Props) {
           })}
         </nav>
       )}
+    </>
+  );
+}
+
+async function CategoryDetails({ params, searchParams }: Props) {
+  const data = await load((await params).slug);
+  if (!data) notFound();
+  const { category, parent, shops, allShops, categories, featured } = data;
+  const filters = parseFilters(await searchParams);
+  const shown = applyFilters(shops, filters);
+  const crumbs = [parent, category].filter((c) => c !== undefined);
+  const content = CATEGORY_CONTENT[category.slug];
+  const updatedOn = lastUpdated(shops);
+  // Internal link block: sibling subcategories with shops, or for a main category the other promoted
+  // main categories (hidden ones stay unlinked until they have enough shops).
+  const siblings = (category.parent_id ? categories : promotedRoots(categories, allShops)).filter(
+    (c) => c.id !== category.id && c.parent_id === category.parent_id && shopsInCategory(allShops, c, categories).length > 0,
+  );
+  // Lists for this category and its subcategories.
+  const lists = liveTopics(allShops, categories).filter((t) => {
+    const c = categories.find((x) => x.slug === t.categorySlug);
+    return c !== undefined && (c.id === category.id || c.parent_id === category.id);
+  });
+
+  return (
+    <>
       <FeaturedBlock shops={featured} />
       {shops.length > 0 && (
         <ShopFilterBar path={`/categorie/${category.slug}`} filters={filters} shown={shown.length} total={shops.length} />
@@ -150,7 +164,7 @@ async function CategoryDetails({ params, searchParams }: Props) {
           ...(updatedOn ? { dateModified: updatedOn } : {}),
         }}
       />
-    </div>
+    </>
   );
 }
 
@@ -159,9 +173,14 @@ export default function CategoryPage(props: Props) {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-8">
-        <Suspense fallback={<PageLoading />}>
-          <CategoryDetails {...props} />
-        </Suspense>
+        <div className="flex flex-col gap-6">
+          <Suspense fallback={<PageLoading />}>
+            <CategoryHeader params={props.params} />
+            <Suspense fallback={<PageLoading />}>
+              <CategoryDetails {...props} />
+            </Suspense>
+          </Suspense>
+        </div>
       </main>
       <SiteFooter />
     </div>

@@ -27,6 +27,8 @@ export const BADGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-a
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
+  // Owner photo uploads (app/beheer/actions.ts). The browser shrinks photos first; Vercel caps bodies at 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

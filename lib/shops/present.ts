@@ -1,5 +1,6 @@
 // Pure presentation rules for public shop data (plan v3 sections 2 and 7).
 // No database access here, so the rules are unit tested.
+import { publicPhotoUrl } from "../photos/core";
 import {
   AUDIT_BAND_MAX,
   FOCUS_POINTS,
@@ -41,6 +42,8 @@ export type PublicShop = {
   status: "published" | "disputed";
   /** Hand-checked facts from `shop_tags` (migration 0025), e.g. "vintage". Absent until that runs. */
   tags?: string[];
+  /** Approved owner photo in Storage (migration 0027). Absent without one or before that runs. */
+  photo_path?: string;
 };
 
 export type Category = {
@@ -232,11 +235,7 @@ export function hasVerifiedBadge(s: Pick<PublicShop, "verified_badge_until">, to
   return s.verified_badge_until != null && s.verified_badge_until >= today;
 }
 
-/**
- * The shop's photo URL. Always null for now: the photo source (owner uploads or screenshots) is
- * still open, so pages show the empty placeholder. Wire the source in here, and only here.
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used once the source is wired
-export function shopPhotoUrl(_shop: Pick<PublicShop, "slug">): string | null {
-  return null;
+/** The shop's approved owner photo, or null so pages show the empty placeholder. */
+export function shopPhotoUrl(shop: Pick<PublicShop, "photo_path">): string | null {
+  return publicPhotoUrl(shop.photo_path);
 }

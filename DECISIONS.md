@@ -157,3 +157,9 @@ Record every decision that deviates from or adds to the plan. Newest first. Form
 - Stefan (2026-12-23): "we will use shop photos, empty placeholder for now". Shop pages show a wide placeholder under the heading; list rows show a small one from 640 px (on a phone a second square leaves the shop name too little room).
 - No database column and no upload yet. The source is Stefan's open decision: owner uploads (storage, moderation, faces, rights) or screenshots (lawyer question). `shopPhotoUrl()` in `lib/shops/present.ts` is the single place to wire it in.
 - The gids has no per-shop blocks yet (`body_md` is one text), so it gets photos together with the 3D magazine work.
+
+## 2026-12-23: Owner photo uploads (code ready, off until 0027 is pasted)
+- Source of shop photos: the owner uploads one photo with the claim link (`/beheer/bewerk`). Screenshots of shop sites stay out until the lawyer answers. Coordinator relayed Stefan's "we will use shop photos"; owner upload was the recommended source and can still change.
+- The owner ticks two boxes: they hold the rights, and no people are on the photo (no face data, see the 2026-10-28 claim decision). A person approves every photo in `/admin/fotos`.
+- The server re-encodes every upload with sharp (WebP, long side 1600 px, metadata such as GPS dropped). The browser shrinks large phone photos first, because Vercel refuses bodies over 4.5 MB. Pending uploads sit in a private bucket; approved photos in a public one. Supabase free plan: 1 GB storage, about 200 KB per photo.
+- A purge of a removed shop deletes the photo rows and files a needs-human escalation to delete the storage files (SQL cannot delete them).

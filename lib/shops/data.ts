@@ -43,8 +43,27 @@ export async function getPublishedShops(): Promise<PublicShop[]> {
     all.push(...(data as PublicShop[]));
     if (data.length < PAGE) break;
   }
-  const tags = await getShopTags(db);
-  return tags.size ? all.map((s) => (tags.has(s.domain) ? { ...s, tags: tags.get(s.domain) } : s)) : all;
+  const [tags, photos] = await Promise.all([getShopTags(db), getShopPhotos(db)]);
+  if (!tags.size && !photos.size) return all;
+  return all.map((s) => ({
+    ...s,
+    ...(tags.has(s.domain) ? { tags: tags.get(s.domain) } : {}),
+    ...(photos.has(s.id) ? { photo_path: photos.get(s.id) } : {}),
+  }));
+}
+
+/** Approved owner photos per shop id (migration 0027). RLS returns only listed shops. Missing table: none. */
+async function getShopPhotos(db: NonNullable<ReturnType<typeof anon>>, shopId?: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  let q = db.from("shop_photos").select("shop_id, path").limit(5000);
+  if (shopId) q = q.eq("shop_id", shopId);
+  const { data, error } = await q;
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") return out;
+    throw new Error(`shop_photos: ${error.message}`);
+  }
+  for (const r of data as { shop_id: string; path: string }[]) out.set(r.shop_id, r.path);
+  return out;
 }
 
 /** Hand-checked tags per domain (migration 0025). RLS returns only listed shops. Missing table: none. */
@@ -66,7 +85,10 @@ export async function getShop(slug: string): Promise<PublicShop | null> {
   if (!db) return null;
   const { data, error } = await db.from("shops_public").select(SHOP_COLS).eq("slug", slug).maybeSingle();
   if (error) throw new Error(`shops_public: ${error.message}`);
-  return data as PublicShop | null;
+  if (!data) return null;
+  const shop = data as PublicShop;
+  const photo = (await getShopPhotos(db, shop.id)).get(shop.id);
+  return photo ? { ...shop, photo_path: photo } : shop;
 }
 
 /** Live "Uitgelicht" placements. Empty until migration 0014 runs, so pages never fail on it. */

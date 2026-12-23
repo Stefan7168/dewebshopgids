@@ -13,6 +13,7 @@ const GATES: { key: string; name: string; href?: string; note?: string }[] = [
   { key: "G5", name: "Geld", note: "Stefan beslist buiten de site" },
   { key: "G6", name: "Nieuwe webshops goedkeuren", href: "/admin/kandidaten" },
   { key: "G4b", name: "Beschrijvingen van webshops (claim)", href: "/admin/beschrijvingen" },
+  { key: "G4c", name: "Foto's van webshops (claim)", href: "/admin/fotos" },
 ];
 
 async function AdminHome() {

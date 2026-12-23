@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import { SITE } from "@/lib/site";
-import type { Category, PublicShop } from "../shops/present";
+import { MIN_SHOPS_TO_INDEX, type Category, type PublicShop } from "../shops/present";
 import { NOT_IN_SITEMAP, newestUpdate, sitemapCategories } from "./sitemap";
 
 // The static-page check renders the real sitemap with an empty database instead of parsing its source.
@@ -19,7 +19,7 @@ describe("sitemap rules", () => {
   const cats = [cat("w", "wonen", null), cat("m", "meubels", "w"), cat("t", "tuin-buiten", null), cat("tm", "tuinmeubels", "t")];
 
   it("leaves out a hidden main category and its subcategories", () => {
-    const shops = [...Array.from({ length: 6 }, (_, i) => shop(i, "m")), ...Array.from({ length: 29 }, (_, i) => shop(100 + i, "tm"))];
+    const shops = [...Array.from({ length: MIN_SHOPS_TO_INDEX }, (_, i) => shop(i, "m")), ...Array.from({ length: 29 }, (_, i) => shop(100 + i, "tm"))];
     expect(sitemapCategories(cats, shops).map((c) => c.slug)).toEqual(["wonen", "meubels"]);
   });
 

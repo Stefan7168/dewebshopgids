@@ -172,3 +172,7 @@ Record every decision that deviates from or adds to the plan. Newest first. Form
 - Links in the magazine go to our own `/webshop/` pages as real anchors over the canvas, never straight to `/go/`. The contents page carries the ranking disclosure above the list. Shop photos use `shopPhotoUrl()`; without a photo the page shows the empty placeholder.
 - Not done yet: analytics events for a plain-versus-3D comparison, sound, the table objects as navigation (archive, sign-up card), and a check on real iPad and iPhone hardware.
 
+
+## 2026-12-23: Index threshold 15 for category and keurmerk pages; quieter photo placeholder
+- `MIN_SHOPS_TO_INDEX` goes from 5 to 15, the same bar as /beste lists. Category and keurmerk pages under 15 published shops are `noindex, follow` and stay out of the sitemap and llms.txt. Reason: Stefan wants to be very careful with Google (no thin list pages). Plan v3 section 9 said 5. Coordinator decision, reversible.
+- Without a photo, the shop page shows a 64 px "Nog geen foto" strip instead of a 2:1 tile, so the facts and the "Naar de webshop" button stay high on the page. Stefan asked for an empty placeholder; this keeps it but makes it quiet.

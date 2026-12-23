@@ -17,7 +17,7 @@ export function ClaimRequestForm({ slug, domain }: { slug: string; domain: strin
           E-mailadres op {domain}
         </label>
         <Input id="claim-email" name="email" type="email" required autoComplete="email" className="h-11" />
-        <p className="text-xs text-muted-foreground">We bewaren dit adres niet. Staat er een algemeen adres op je site, dan sturen we de link daarheen.</p>
+        <p className="text-sm text-muted-foreground">We bewaren dit adres niet. Staat er een algemeen adres op je site, dan sturen we de link daarheen.</p>
       </div>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       {state && !state.ok && <p className="text-sm text-red-700">{state.message}</p>}
@@ -48,7 +48,7 @@ export function DescriptionForm({ token, current }: { token: string; current: st
           onChange={(e) => setText(e.target.value)}
           className="rounded-md border border-input bg-background px-3 py-2 text-base"
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {text.length} van {DESCRIPTION_MAX} tekens. Beschrijf wat je maakt of verkoopt. Geen namen, telefoonnummers, links of beoordelingen.
         </p>
       </div>

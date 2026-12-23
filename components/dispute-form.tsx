@@ -26,7 +26,7 @@ export function DisputeForm({ slug, domain, initialType }: { slug: string; domai
           Je e-mailadres
         </label>
         <Input id="dispute-email" name="email" type="email" required autoComplete="email" className="h-11" />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Voor verwijderen of bezwaar sturen we een bevestigingslink naar een adres op {domain}. Zo weten we dat het verzoek van de webshop zelf komt.
         </p>
       </div>

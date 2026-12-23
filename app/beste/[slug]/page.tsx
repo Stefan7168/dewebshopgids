@@ -110,7 +110,7 @@ async function List({ params }: Props) {
                     <span className="text-sm text-muted-foreground break-words">{s.domain}</span>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">{facts.join(" · ")}</p>
+                <p className="text-sm text-muted-foreground">{facts.join(" · ")}</p>
                 <Suspense fallback={null}>
                   <Evidence shop={s} />
                 </Suspense>

@@ -9,9 +9,9 @@ export function FeaturedBlock({ shops }: { shops: PublicShop[] }) {
     <aside aria-label="Uitgelicht (advertentie)" className="flex flex-col gap-2 rounded-lg border border-dashed p-4">
       <p className="text-sm">
         <span className="font-semibold">Uitgelicht</span>{" "}
-        <span className="rounded border px-1.5 py-0.5 text-xs text-muted-foreground">Advertentie</span>
+        <span className="rounded border px-1.5 py-0.5 text-sm text-muted-foreground">Advertentie</span>
       </p>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Deze webshops betalen voor deze plek. Dat verandert niets aan hun score of hun plaats in de lijst hieronder.
       </p>
       <ul className="flex flex-col gap-2">

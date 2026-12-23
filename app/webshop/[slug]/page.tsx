@@ -55,7 +55,7 @@ async function EarnedSubScores({ shop }: { shop: PublicShop }) {
               <blockquote key={q.quote} className="border-l-2 pl-3 text-sm">
                 &ldquo;{q.quote}&rdquo;
                 {q.url && (
-                  <span className="block text-xs text-muted-foreground break-all">
+                  <span className="block text-sm text-muted-foreground break-all">
                     Bron: <a href={q.url} rel="nofollow noopener" className="underline">{q.url}</a>
                   </span>
                 )}
@@ -75,7 +75,7 @@ async function LastChecked({ shop }: { shop: PublicShop }) {
   const checkedOn = await getLastChecked(shop.id);
   return (
     <>
-      {checkedOn && <p className="text-xs text-muted-foreground">Laatst gecontroleerd op {dutchDate(checkedOn)}</p>}
+      {checkedOn && <p className="text-sm text-muted-foreground">Laatst gecontroleerd op {dutchDate(checkedOn)}</p>}
       <JsonLd data={shopAnswerJsonLd(shop, checkedOn)} />
     </>
   );
@@ -100,7 +100,7 @@ async function ScoreHistory({ shop }: { shop: PublicShop }) {
           </li>
         ))}
       </ol>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         De score verandert als we nieuwe gegevens vinden op de site van de webshop of als we de methode aanpassen.{" "}
         <Link href="/hoe-wij-beoordelen" className="underline">
           Zo beoordelen wij
@@ -190,7 +190,7 @@ async function ShopDetails({ params }: Props) {
         >
           Naar de webshop
         </a>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Wij ontvangen soms een vergoeding als je via onze links iets koopt. Dat heeft geen invloed op de score of de volgorde.
         </p>
       </div>

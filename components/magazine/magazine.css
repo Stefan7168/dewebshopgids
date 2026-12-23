@@ -1,0 +1,82 @@
+/* The 3D magazine overlay ("Blader door de gids"). Everything is scoped under .mag3d. */
+.mag3d { position: fixed; inset: 0; z-index: 60; background: #2a1d14; color: #fff; overflow: hidden; -webkit-tap-highlight-color: transparent; --mag-paper: #f7f6f1; --mag-ink: #161d2e; --mag-blue: #24408f; }
+.mag3d[hidden] { display: none; }
+.mag3d .mag-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.mag3d .mag-gl.mag-dragging { cursor: grabbing; }
+.mag3d .mag-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(10, 6, 3, .55) 100%); }
+.mag3d .mag-loading { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-serif), Georgia, serif; font-style: italic; opacity: .8; }
+
+.mag3d .mag-links { position: absolute; inset: 0; pointer-events: none; }
+.mag3d .mag-links a { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: auto; }
+.mag3d .mag-links a[hidden] { display: none; }
+.mag3d .mag-links a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+.mag3d button { font: inherit; font-weight: 600; color: #fff; background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; }
+.mag3d button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+.mag3d button:disabled { opacity: .25; cursor: default; }
+/* Quiet text buttons: no box, small capitals, a hairline that grows on hover. */
+.mag3d .mag-quiet { padding: 0 4px; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); background: linear-gradient(currentColor, currentColor) 50% calc(50% + 12px) / 0 1px no-repeat; transition: background-size .25s ease, opacity .2s; opacity: .85; }
+.mag3d .mag-quiet:hover, .mag3d .mag-quiet:focus-visible { background-size: calc(100% - 8px) 1px; opacity: 1; }
+
+.mag3d .mag-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; pointer-events: none; }
+.mag3d .mag-top > * { pointer-events: auto; }
+.mag3d .mag-brand { margin: 0; font: 600 20px var(--font-serif), Georgia, serif; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+
+.mag3d .mag-intro { position: absolute; left: 0; right: 0; bottom: 9vh; text-align: center; transition: opacity .4s; }
+.mag3d .mag-intro p { margin: 12px 0 0; font: italic 400 15px var(--font-serif), Georgia, serif; opacity: .8; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+.mag3d .mag-open { font: 600 19px var(--font-serif), Georgia, serif; color: var(--mag-ink); background: var(--mag-paper); padding: 14px 30px; border-radius: 3px; box-shadow: 0 1px 0 #d9d6cc, 0 2px 0 #f7f6f1, 0 3px 0 #d9d6cc, 0 14px 30px rgba(0, 0, 0, .45); transition: transform .2s ease; }
+.mag3d .mag-open:hover { transform: translateY(-2px); }
+.mag3d.mag-is-open .mag-intro { opacity: 0; pointer-events: none; }
+
+/* Navigation: arrows at the screen edges, page edges as a scrubber at the bottom. */
+.mag3d .mag-bar { position: absolute; inset: 0; pointer-events: none; }
+.mag3d .mag-bar[hidden] { display: none; }
+.mag3d .mag-bar > * { pointer-events: auto; position: absolute; }
+.mag3d .mag-arrow { top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .4); background: rgba(20, 13, 8, .28); display: grid; place-items: center; transition: background .2s, border-color .2s; }
+.mag3d .mag-arrow svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mag3d .mag-arrow:hover:not(:disabled) { background: rgba(20, 13, 8, .6); border-color: #fff; }
+.mag3d .mag-prev { left: 20px; }
+.mag3d .mag-next { right: 20px; }
+.mag3d .mag-folio { left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); text-align: center; }
+.mag3d .mag-folio p { margin: 0 0 2px; font: italic 500 17px var(--font-serif), Georgia, serif; text-shadow: 0 1px 10px rgba(0, 0, 0, .85); white-space: nowrap; }
+.mag3d .mag-strip { display: flex; justify-content: center; align-items: flex-end; height: 44px; }
+.mag3d .mag-tick { width: 24px; height: 44px; min-height: 0; position: relative; }
+.mag3d .mag-tick::before { content: ""; position: absolute; left: 50%; bottom: 10px; width: 3px; margin-left: -1.5px; height: 14px; border-radius: 1.5px; background: #fff; opacity: .38; transition: height .25s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.mag3d .mag-tick.mag-read::before { opacity: .7; }
+.mag3d .mag-tick:hover::before, .mag3d .mag-tick:focus-visible::before { height: 22px; opacity: .9; }
+.mag3d .mag-tick[aria-current="true"]::before { height: 28px; opacity: 1; box-shadow: 0 0 12px rgba(255, 255, 255, .5); }
+.mag3d .mag-actions { right: 24px; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 22px; }
+
+/* Reading sheet: the page as normal text. */
+.mag3d .mag-reader { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 6, 3, .5); padding: 12px; }
+.mag3d .mag-reader[hidden] { display: none; }
+.mag3d .mag-sheet { position: relative; width: min(680px, 100%); max-height: 100%; overflow: auto; background: var(--mag-paper); color: var(--mag-ink); border-radius: 4px; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); padding: 28px clamp(20px, 5vw, 48px) 40px; font-size: 18px; line-height: 1.6; }
+.mag3d .mag-reader-close { position: sticky; top: 0; float: right; margin: -8px -8px 0 12px; width: 44px; border-radius: 50%; background: var(--mag-ink); z-index: 1; }
+.mag3d .mag-sheet h2 { font: 600 clamp(28px, 5vw, 40px)/1.1 var(--font-serif), Georgia, serif; margin: 0 0 12px; }
+.mag3d .mag-sheet p { margin: 0 0 14px; }
+.mag3d .mag-kicker { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mag-blue); }
+.mag3d .mag-sheet dl { margin: 20px 0; border-top: 2px solid var(--mag-ink); font-size: 16px; }
+.mag3d .mag-sheet dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(22, 29, 46, .15); }
+.mag3d .mag-sheet dt { color: #616878; font-weight: 600; }
+.mag3d .mag-sheet dd { margin: 0; text-align: right; }
+.mag3d .mag-cta { display: inline-block; font-weight: 700; color: #fff; background: var(--mag-blue); padding: 13px 22px; border-radius: 6px; text-decoration: none; }
+.mag3d .mag-cta:focus-visible { outline: 3px solid var(--mag-ink); outline-offset: 3px; }
+.mag3d .mag-sheet ol { padding-left: 22px; }
+.mag3d .mag-jump { color: var(--mag-blue); text-decoration: underline; }
+.mag3d .mag-jump:focus-visible { outline-color: var(--mag-ink); }
+
+@media (max-width: 1000px) {
+  .mag3d .mag-actions { right: 0; left: 0; bottom: calc(92px + env(safe-area-inset-bottom)); justify-content: center; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .mag3d .mag-actions { left: auto; right: 16px; bottom: 8px; flex-direction: column; gap: 0; align-items: flex-end; }
+  .mag3d .mag-folio { left: 16px; transform: none; text-align: left; bottom: 0; }
+  .mag3d .mag-strip { justify-content: flex-start; }
+}
+@media (max-width: 700px) {
+  .mag3d .mag-arrow { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); margin: 0; width: 48px; height: 48px; }
+  .mag3d .mag-prev { left: 12px; }
+  .mag3d .mag-next { right: 12px; }
+  .mag3d .mag-folio p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .mag3d * { transition: none !important; } }

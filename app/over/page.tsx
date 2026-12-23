@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Over ons",
   description:
     "Wie wij zijn en hoe De Webshopgids Nederlandse webshops beoordeelt.",
+  alternates: { canonical: "/over" },
 };
 
 export default function OverPage() {

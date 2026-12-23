@@ -3,14 +3,13 @@ import { Geist } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Analytics } from "@/components/analytics";
 import { UtmCapture } from "@/components/utm-capture";
+import { SITE } from "@/lib/site";
 import "./globals.css";
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
+  // Relative canonical and og:image URLs resolve against the public domain, never against a
+  // per-deployment vercel.app host (behind Vercel login, so link previews and canonicals broke).
+  metadataBase: new URL(SITE.url),
   // Every page title ends with the site name; a page sets only its own part.
   title: { default: "De Webshopgids", template: "%s | De Webshopgids" },
   description:

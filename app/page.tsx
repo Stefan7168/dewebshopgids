@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
 import { liveTopics } from "@/lib/beste/topics";
@@ -11,6 +12,8 @@ import { popularityExplanation, popularShops, promotedRoots, rankShops, shopsInC
 import { SITE } from "@/lib/site";
 
 const TOP_N = 10;
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const [categories, shops, ranks] = await Promise.all([getCategories(), getPublishedShops(), getPopularity()]);

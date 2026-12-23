@@ -5,11 +5,16 @@ import { goneResponse, removedSlugs } from "@/lib/shops/removed";
 import { isUnlisted } from "@/lib/shops/listed";
 import { keurmerkPageBySlug } from "@/lib/keurmerk/pages";
 import { topicBySlug } from "@/lib/beste/topics";
+import { canonicalRedirect } from "@/lib/seo/canonical-host";
 
 export async function proxy(request: NextRequest) {
   const user = process.env.BASIC_AUTH_USER;
   const password = process.env.BASIC_AUTH_PASSWORD;
   const { pathname } = request.nextUrl;
+
+  // Other hosts (vercel.app, www.) go to dewebshopgids.nl first, once CANONICAL_HOST_REDIRECT=1.
+  const to = canonicalRedirect(request.headers.get("host"), pathname + request.nextUrl.search);
+  if (to) return NextResponse.redirect(to, 301);
 
   if (
     user &&

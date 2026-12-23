@@ -15,8 +15,10 @@ import { categoryTitle, freshnessLine, lastUpdated } from "@/lib/categories/fres
 import { featuredFor } from "@/lib/featured/select";
 import { getCategories, getFeaturedPlacements, getPublishedShops } from "@/lib/shops/data";
 import { applyFilters, hasFilters, parseFilters } from "@/lib/shops/filters";
-import { MIN_SHOPS_TO_INDEX, promotedRoots, rankShops, shopsInCategory } from "@/lib/shops/present";
+import { MIN_SHOPS_TO_INDEX, promotedRoots, rankShops, rootSlugOf, shopsInCategory } from "@/lib/shops/present";
 import { SITE } from "@/lib/site";
+import { categoryStageOk, robotsFor } from "@/lib/seo/index-gate";
+import { getIndexStage } from "@/lib/seo/index-stage";
 import { PageLoading } from "@/components/page-loading";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -46,7 +48,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     description: category.intro_nl ?? `Webshops in ${category.name_nl.toLowerCase()} met de hoogste echtheidsscore, met keurmerk en feiten per shop.`,
     alternates: { canonical: `${SITE.url}/categorie/${category.slug}` },
     // A filtered view is not a separate page for search engines; the canonical is the full list.
-    robots: filtered || shops.length < MIN_SHOPS_TO_INDEX ? { index: false, follow: true } : undefined,
+    robots: robotsFor(
+      !filtered && shops.length >= MIN_SHOPS_TO_INDEX && categoryStageOk(await getIndexStage(), rootSlugOf(category.id, data.categories)),
+    ),
   };
 }
 

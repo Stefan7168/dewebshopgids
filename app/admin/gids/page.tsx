@@ -3,11 +3,12 @@ import { GuideBody } from "@/components/guide-body";
 import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createServiceClient } from "@/lib/supabase/service";
-import { approveGuide } from "./actions";
+import { approveGuide, setGuideIndex } from "./actions";
 
 type Issue = {
   id: string; slug: string; status: string; title_nl: string | null; intro_nl: string | null; body_md: string | null; shop_ids: string[];
   fact_check_report: { round?: number; code_findings?: string[]; agent_findings?: string[] } | null; approved_by: string | null;
+  index_approved_at?: string | null;
 };
 
 const STATUS: Record<string, string> = {
@@ -23,14 +24,13 @@ const STATUS: Record<string, string> = {
 async function Issues() {
   await requireAdmin();
   const db = createServiceClient();
-  const { data, error } = await db
-    .from("guide_issues")
-    .select("id, slug, status, title_nl, intro_nl, body_md, shop_ids, fact_check_report, approved_by")
-    .order("slug", { ascending: false })
-    .limit(6)
-    .returns<Issue[]>();
+  const cols = "id, slug, status, title_nl, intro_nl, body_md, shop_ids, fact_check_report, approved_by";
+  const query = (c: string) => db.from("guide_issues").select(c).order("slug", { ascending: false }).limit(6).returns<Issue[]>();
+  // index_approved_at arrives with migration 0028.
+  let { data, error } = await query(`${cols}, index_approved_at`);
+  if (error?.code === "42703") ({ data, error } = await query(cols));
   if (error) return <p className="text-sm text-red-600">Fout: {error.message}</p>;
-  if (!data.length) return <p className="text-sm">Nog geen gids. Maandag 06:00 maakt de pipeline de eerste aan.</p>;
+  if (!data?.length) return <p className="text-sm">Nog geen gids. Maandag 06:00 maakt de pipeline de eerste aan.</p>;
   // The shops block under the mail and the page, so the approval covers them too.
   const ids = [...new Set(data.flatMap((g) => g.shop_ids))];
   const { data: shopRows } = ids.length ? await db.from("shops").select("id, name, domain, score, status").in("id", ids) : { data: [] };
@@ -71,6 +71,22 @@ async function Issues() {
                   })}
                 </ul>
               </div>
+            ) : null}
+            {g.status === "published" || g.status === "sent" ? (
+              <form action={setGuideIndex} className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="id" value={g.id} />
+                {g.index_approved_at ? (
+                  <>
+                    <span>Google mag deze gids tonen (vanaf indexfase 3).</span>
+                    <Button type="submit" name="index" value="off" variant="outline">Weer verbergen voor Google</Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-muted-foreground">Verborgen voor Google.</span>
+                    <Button type="submit" name="index" value="on" variant="outline">Gelezen: Google mag hem tonen</Button>
+                  </>
+                )}
+              </form>
             ) : null}
             {g.status === "fact_checked" ? (
               <form action={approveGuide}>

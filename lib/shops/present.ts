@@ -40,6 +40,12 @@ export type PublicShop = {
   updated_at: string;
   /** `disputed` shows "In beoordeling" instead of the score (migration 0008). */
   status: "published" | "disputed";
+  /** Set by the publish job when the shop passed the index gate (migration 0028). Absent before that runs. */
+  indexable_since?: string | null;
+  /** Last change to a shown fact (migration 0028), for the sitemap lastmod. Absent before that runs. */
+  data_changed_at?: string;
+  /** Who wrote description_nl (migration 0029): an approved AI summary or the shop's own text. */
+  description_by?: "ai" | "owner" | null;
   /** Hand-checked facts from `shop_tags` (migration 0025), e.g. "vintage". Absent until that runs. */
   tags?: string[];
   /** Approved owner photo in Storage (migration 0027). Absent without one or before that runs. */
@@ -74,8 +80,11 @@ export function scoreDisplay(s: Pick<PublicShop, "score" | "score_label"> & { st
   return { kind: "number", value: s.score };
 }
 
-/** Plan v3 section 9: category pages with fewer shops stay out of the index and the sitemap. */
-export const MIN_SHOPS_TO_INDEX = 5;
+/**
+ * Category and keurmerk pages with fewer shops stay out of the index, the sitemap and llms.txt.
+ * 15, the same bar as /beste lists (MIN_SHOPS_PER_LIST): no thin list pages in Google (DECISIONS.md 2026-12-23).
+ */
+export const MIN_SHOPS_TO_INDEX = 15;
 
 /** A main category other than the launch one (Wonen) shows on the home page, the header and llms.txt only from this many shops. */
 export const MIN_SHOPS_TO_PROMOTE = 30;

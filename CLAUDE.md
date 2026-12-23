@@ -74,3 +74,4 @@ A private Claude Design canvas mirrors every public page 1:1 (https://claude.ai/
 
 ## 9. Slicing
 One migration PR per feature group, migration first in its own PR. One PR is one pipeline step, page, component or agent.
+- Every new public page type starts as `noindex, follow` and stays out of the sitemap. It becomes indexable only through a rule in `lib/seo/index-gate.ts` tied to an index stage, and the PR says which stage. Agents never move `index_settings.stage`; only Stefan does, in `/admin/google`.

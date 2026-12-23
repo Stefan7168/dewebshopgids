@@ -19,7 +19,9 @@ async function Body({ searchParams }: { searchParams: Search }) {
   if (!isTokenShape(t) || !process.env.SUPABASE_SERVICE_ROLE_KEY) return <LinkProblem text="Deze link werkt niet. Open de link uit je mail opnieuw; kopieer hem helemaal als hij over twee regels staat." />;
   const db = createServiceClient();
   const { data: claim } = await db.from("shop_claims").select("shop_id, expires_at").eq("token_hash", hashToken(t)).maybeSingle();
-  if (!claim || new Date(claim.expires_at) < new Date()) return <LinkProblem text="Deze link is verlopen. Vraag gratis een nieuwe aan op de pagina van je webshop." />;
+  // An unknown token is usually a link cut off in the mail, not an expired one.
+  if (!claim) return <LinkProblem text="Deze link werkt niet of is verlopen. Open de link uit je mail opnieuw, of vraag gratis een nieuwe aan op de pagina van je webshop." />;
+  if (new Date(claim.expires_at) < new Date()) return <LinkProblem text="Deze link is verlopen. Vraag gratis een nieuwe aan op de pagina van je webshop." />;
   const { data: shop } = await db.from("shops").select("name, description_nl, status, score, verified_badge_until, stripe_subscription_id").eq("id", claim.shop_id).single();
   const { data: open } = await db.from("shop_edits").select("description_nl").eq("shop_id", claim.shop_id).eq("status", "pending").maybeSingle();
   // Missing tables (migration 0027 not run yet) read as "no photo, uploads closed".

@@ -8,13 +8,19 @@ import { SiteHeader } from "@/components/site-header";
 import { getGuides } from "@/lib/guide/data";
 import { signupHeadline } from "@/lib/newsletter/core";
 import { SITE } from "@/lib/site";
+import { besteStageOk, robotsFor } from "@/lib/seo/index-gate";
+import { getIndexStage } from "@/lib/seo/index-stage";
 import { PageLoading } from "@/components/page-loading";
 
-export const metadata: Metadata = {
-  title: "De wekelijkse webshopgids",
-  description: "Elke week 5 unieke Nederlandse webshops, met hun echtheidsscore, keurmerk en hoe lang ze online zijn.",
-  alternates: { canonical: `${SITE.url}/gids` },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "De wekelijkse webshopgids",
+    description: "Elke week 5 unieke Nederlandse webshops, met hun echtheidsscore, keurmerk en hoe lang ze online zijn.",
+    alternates: { canonical: `${SITE.url}/gids` },
+    // The archive opens with the lists and the gids, at stage 3.
+    robots: robotsFor(besteStageOk(await getIndexStage())),
+  };
+}
 
 async function GuideList() {
   const guides = await getGuides();

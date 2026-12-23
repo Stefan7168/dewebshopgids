@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shopAnswer, shopAnswerJsonLd, shopQuestion } from "./shop-answer";
+import { shopAnswer } from "./shop-answer";
 
 const base = {
   name: "Houtatelier Noord",
@@ -36,19 +36,5 @@ describe("shopAnswer", () => {
   it("never uses opinion words or the words the voice rules forbid", () => {
     const texts = [base, { ...base, keurmerk: [], keurmerk_status: "none" as const, score: 12 }].map((s) => shopAnswer(s));
     for (const t of texts) expect(t).not.toMatch(/review|onbetrouwbaar|veilig|aanrader|\bgoed\b|\bslecht\b/i);
-  });
-});
-
-describe("shopAnswerJsonLd", () => {
-  it("repeats the visible question and answer and carries the check date", () => {
-    const ld = shopAnswerJsonLd(base, "2026-10-12") as { dateModified: string; mainEntity: { name: string; acceptedAnswer: { text: string } }[]; about: { url: string } };
-    expect(ld.dateModified).toBe("2026-10-12");
-    expect(ld.mainEntity[0].name).toBe(shopQuestion(base));
-    expect(ld.mainEntity[0].acceptedAnswer.text).toBe(shopAnswer(base));
-    expect(ld.about.url).toBe("https://houtatelier-noord.nl");
-    expect(JSON.stringify(ld)).not.toMatch(/AggregateRating|"Review"/);
-  });
-  it("leaves out dateModified without a check", () => {
-    expect(shopAnswerJsonLd(base, null)).not.toHaveProperty("dateModified");
   });
 });

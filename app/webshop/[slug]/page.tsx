@@ -6,6 +6,8 @@ import { JsonLd } from "@/components/json-ld";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { ShopList } from "@/components/shop-list";
 import { ScoreBadge } from "@/components/score-badge";
+import { ScoreBreakdown } from "@/components/score-breakdown";
+import { compareHref } from "@/lib/shops/compare";
 import { ShopPhoto } from "@/components/shop-photo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -16,7 +18,7 @@ import { cachedToday, getCategories, getPublishedShops, getShop } from "@/lib/sh
 import { getEarnedSubScores } from "@/lib/shops/evidence";
 import { getScoreChanges } from "@/lib/shops/score-history";
 import { dutchDate } from "@/lib/shops/score-history-rules";
-import { countryName, hasVerifiedBadge, keurmerkText, onlineSince, priceLevelText, productCountText, scoreDisplay, shopPhotoUrl, similarShops, SUB_SCORE_NAMES, type Category, type PublicShop } from "@/lib/shops/present";
+import { countryName, hasVerifiedBadge, keurmerkText, onlineSince, priceLevelText, productCountText, scoreDisplay, shopPhotoUrl, similarShops, type Category, type PublicShop } from "@/lib/shops/present";
 import { shopAnswer, shopAnswerJsonLd, shopQuestion } from "@/lib/seo/shop-answer";
 import { shopDescription, shopTitle } from "@/lib/seo/shop-meta";
 import { getLastChecked } from "@/lib/shops/last-checked";
@@ -36,38 +38,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function EarnedSubScores({ shop }: { shop: PublicShop }) {
-  if (scoreDisplay(shop).kind !== "number") return null;
+  const display = scoreDisplay(shop);
+  if (display.kind !== "number") return null;
   const earned = await getEarnedSubScores(shop.id);
   if (earned.length === 0) return null;
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Waar de punten vandaan komen</h2>
-      <ul className="flex flex-col gap-3">
-        {earned.map((e) => (
-          <li key={e.key} className="rounded-lg border p-4 flex flex-col gap-2">
-            <div className="flex justify-between gap-4 font-medium">
-              <span>{SUB_SCORE_NAMES[e.key]}</span>
-              <span>
-                {e.points} van {e.max}
-              </span>
-            </div>
-            {e.evidence.map((q) => (
-              <blockquote key={q.quote} className="border-l-2 pl-3 text-sm">
-                &ldquo;{q.quote}&rdquo;
-                {q.url && (
-                  <span className="block text-sm text-muted-foreground break-all">
-                    Bron: <a href={q.url} rel="nofollow noopener" className="underline">{q.url}</a>
-                  </span>
-                )}
-              </blockquote>
-            ))}
-            {e.evidence.length === 0 && e.key === "scale" && <p className="text-sm text-muted-foreground">{productCountText(shop.product_count_est)}, geteld op de site.</p>}
-            {e.evidence.length === 0 && e.key === "identity" && <p className="text-sm text-muted-foreground">Het KvK-nummer staat op de site.</p>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  return <ScoreBreakdown shop={shop} total={display.value} earned={earned} />;
 }
 
 /** The last check date and the FAQPage markup; the visible answer itself renders without waiting. */
@@ -117,6 +92,23 @@ async function SimilarShops({ shop, categories }: { shop: PublicShop; categories
     <section className="flex flex-col gap-3">
       <h2 className="text-xl font-semibold">Vergelijkbare webshops</h2>
       <ShopList shops={similar} listName={`Vergelijkbare webshops voor ${shop.name}`} />
+      <div className="flex flex-col gap-1 text-sm">
+        <span className="text-muted-foreground">Zet {shop.name} naast:</span>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+          {similar.map((s) => (
+            <li key={s.id}>
+              <Link href={compareHref(shop.slug, s.slug)} rel="nofollow" className="underline">
+                {s.name}
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link href={compareHref(shop.slug)} rel="nofollow" className="underline">
+              Een andere webshop
+            </Link>
+          </li>
+        </ul>
+      </div>
     </section>
   );
 }

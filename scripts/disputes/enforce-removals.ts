@@ -42,13 +42,18 @@ export async function revalidate(slugs: string[]): Promise<void> {
   const url = process.env.REVALIDATE_URL;
   const secret = process.env.REVALIDATE_SECRET;
   if (!url || !secret || slugs.length === 0) return;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-    body: JSON.stringify({ paths: ["/", ...slugs.map((s) => `/webshop/${s}`)] }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!res.ok) console.error(`revalidate ${res.status}`);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify({ paths: ["/", ...slugs.map((s) => `/webshop/${s}`)] }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) console.error(`revalidate ${res.status}`);
+  } catch (err) {
+    // The site not answering must not fail the job that calls this: the database change already landed.
+    console.error("revalidate failed", err);
+  }
 }
 
 async function main() {

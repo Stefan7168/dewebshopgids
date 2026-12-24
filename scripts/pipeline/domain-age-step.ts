@@ -39,6 +39,9 @@ export async function runDomainAge(sql: Sql, deps: DomainAgeDeps = {}): Promise<
         // WHOIS down: keep the Wayback date and retry WHOIS on a later night.
       }
     }
+    // Without a WHOIS answer for a .nl domain, store nothing so the shop is retried. No Wayback request
+    // either: its answer would be thrown away, and each one costs 10 seconds of the night.
+    if (s.domain.endsWith(".nl") && !whoisDate) continue;
     let wayback: Date | null;
     try {
       wayback = await firstCapture(s.domain);
@@ -47,8 +50,6 @@ export async function runDomainAge(sql: Sql, deps: DomainAgeDeps = {}): Promise<
       break;
     }
     const age = combineDomainAge(whoisDate, wayback);
-    // Without a WHOIS answer for a .nl domain, store nothing so the shop is retried.
-    if (s.domain.endsWith(".nl") && !whoisDate) continue;
     await sql`
       update public.shops set
         domain_first_seen = ${age.show ? age.domain_first_seen : null},

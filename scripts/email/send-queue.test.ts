@@ -54,6 +54,30 @@ describe("sendQueue", () => {
     expect(updates).toHaveLength(0);
   });
 
+  it("still sends the rows behind one that Resend refuses, and fails the run", async () => {
+    const row = (id: string) => ({ id, to: "owner", shop_id: null, template: "ops_gap_alert", slots: { agent: "crawl" } });
+    const { sql, updates } = fakeSql([row("a"), row("b"), row("c")]);
+    const sent: string[] = [];
+    const send: SendEmail = async (m) => {
+      if (m.idempotencyKey === "email_queue/a") throw new Error("Resend 422");
+      sent.push(m.idempotencyKey);
+    };
+    await expect(sendQueue(sql, send, "o@x.nl")).rejects.toThrow(/sent 2 of 3; failed: a \(ops_gap_alert\): Resend 422/);
+    expect(sent).toEqual(["email_queue/b", "email_queue/c"]);
+    expect(updates).toHaveLength(2);
+  });
+
+  it("stops after three failures in a row, when Resend itself is down", async () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, to: "owner", shop_id: null, template: "ops_gap_alert", slots: { agent: "crawl" } }));
+    const { sql } = fakeSql(rows);
+    let tries = 0;
+    await expect(sendQueue(sql, async () => {
+      tries++;
+      throw new Error("Resend 500");
+    }, "o@x.nl")).rejects.toThrow("Resend 500");
+    expect(tries).toBe(3);
+  });
+
   it("sends nothing to the owner when OWNER_EMAIL is missing", async () => {
     const { sql } = fakeSql([{ id: "a", to: "owner", shop_id: null, template: "ops_gap_alert", slots: { agent: "crawl" } }]);
     const r = await sendQueue(sql, async () => {

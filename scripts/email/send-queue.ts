@@ -4,7 +4,12 @@
 import { connect, runAgentJob, type Sql } from "../../agents/shared/audit";
 import { TEMPLATES, type Rendered } from "../../lib/email/templates";
 
+/** Emails tried per run. */
 export const MAX_PER_RUN = 50;
+/** Rows read per run. More than MAX_PER_RUN: rows that cannot be sent stay queued, and must not fill the page and hold back the rest. */
+const READ_PER_RUN = 500;
+/** This many failed sends in a row means Resend itself is down: stop and leave the rest for the next run. */
+const STOP_AFTER_FAILURES = 3;
 
 type Row = {
   id: string; to: string | null; shop_id: string | null; template: string; slots: Record<string, unknown>;
@@ -44,10 +49,13 @@ export async function sendQueue(sql: Sql, send: SendEmail, ownerEmail = process.
     left join public.disputes d on q."to" = 'dispute:' || d.id::text
     left join public.shops s on s.id = q.shop_id
     where q.sent_at is null and q.send_after <= now() and q.template = any(${sendable})
-    order by q.priority, q.send_after limit ${MAX_PER_RUN}`;
+    order by q.priority, q.send_after limit ${READ_PER_RUN}`;
   let sent = 0;
+  let failuresInARow = 0;
   const skipped: string[] = [];
+  const failed: string[] = [];
   for (const row of rows) {
+    if (sent + failed.length >= MAX_PER_RUN || failuresInARow >= STOP_AFTER_FAILURES) break;
     const to = recipientFor(row, ownerEmail);
     const t = TEMPLATES[row.template];
     const msg = to && t.recipient !== "internal" ? t.render(row.slots ?? {}) : null;
@@ -55,12 +63,23 @@ export async function sendQueue(sql: Sql, send: SendEmail, ownerEmail = process.
       skipped.push(`${row.id} (${row.template})`);
       continue;
     }
-    await send({ ...msg, to, idempotencyKey: `email_queue/${row.id}` });
+    try {
+      await send({ ...msg, to, idempotencyKey: `email_queue/${row.id}` });
+    } catch (err) {
+      // The row stays unsent and is tried again next run. The rows behind it still go out.
+      failed.push(`${row.id} (${row.template}): ${err instanceof Error ? err.message : String(err)}`);
+      failuresInARow++;
+      continue;
+    }
+    failuresInARow = 0;
     await sql`update public.email_queue set sent_at = now() where id = ${row.id}`;
     sent++;
   }
   // A skipped row stays unsent and shows up here every run until someone fixes it.
-  return { summary: `sent ${sent} of ${rows.length}` + (skipped.length ? `; skipped (no recipient or bad slots): ${skipped.join(", ")}` : "") };
+  const summary = `sent ${sent} of ${rows.length}` + (skipped.length ? `; skipped (no recipient or bad slots): ${skipped.join(", ")}` : "");
+  // Failed sends fail the run, so the run row and the health check show them.
+  if (failed.length) throw new Error(`${summary}; failed: ${failed.join(", ")}`);
+  return { summary };
 }
 
 async function main() {

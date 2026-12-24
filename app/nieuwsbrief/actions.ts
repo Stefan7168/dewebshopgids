@@ -45,7 +45,8 @@ export async function subscribe(_prev: FormState, formData: FormData): Promise<F
     if (countError) throw new Error(countError.message);
     if ((count ?? 0) >= SUBSCRIBE_SITE_WIDE_PER_HOUR) return { ok: false, message: BUSY };
     const contactId = await ensureContact(email);
-    const { data: existing } = await db.from("subscribers").select("id, confirmed_at, created_at").eq("resend_contact_id", contactId).maybeSingle();
+    const { data: existing, error: existingError } = await db.from("subscribers").select("id, confirmed_at, created_at").eq("resend_contact_id", contactId).maybeSingle();
+    if (existingError) throw new Error(existingError.message);
     // Same answer in every case, so the form does not reveal who is subscribed.
     if (existing?.confirmed_at) return { ok: true, message: SAME_ANSWER };
     if (existing && !olderThan(existing.created_at, RESEND_CONFIRM_AFTER_HOURS)) return { ok: true, message: SAME_ANSWER };
@@ -78,7 +79,8 @@ export async function confirm(_prev: FormState, formData: FormData): Promise<For
   try {
     await setUnsubscribed(sub.resend_contact_id, false);
     await addToGuideSegment(sub.resend_contact_id);
-    await db.from("subscribers").update({ confirmed_at: new Date().toISOString() }).eq("id", sub.id);
+    const { error: confirmError } = await db.from("subscribers").update({ confirmed_at: new Date().toISOString() }).eq("id", sub.id);
+    if (confirmError) throw new Error(confirmError.message);
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const [{ data: clicks }, shops] = await Promise.all([
       db.from("clicks").select("shop_id").gte("occurred_at", since).neq("device", "bot").limit(10_000),
@@ -102,7 +104,8 @@ export async function unsubscribe(_prev: FormState, formData: FormData): Promise
   if (!sub) return { ok: true, message: "Je bent afgemeld." };
   try {
     await setUnsubscribed(sub.resend_contact_id, true);
-    await db.from("subscribers").delete().eq("id", sub.id);
+    const { error } = await db.from("subscribers").delete().eq("id", sub.id);
+    if (error) throw new Error(error.message); // we promise to keep nothing: do not say "afgemeld" while the row is still there
     return { ok: true, message: "Je bent afgemeld. Je krijgt geen nieuwsbrief meer van ons." };
   } catch (err) {
     console.error("newsletter unsubscribe failed", err);

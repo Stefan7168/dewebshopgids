@@ -14,6 +14,12 @@ function backWith(code: "feiten" | "dubbel" | "waarde" | "score" | "leeg" | "red
   redirect(`/admin/herbeoordelingen?fout=${code}`);
 }
 
+/** The decision is already saved when this runs, so a failure is logged, not thrown: a draft is never applied by itself. */
+async function retireDraftOverrides(db: ReturnType<typeof createServiceClient>, shopId: string, email: string) {
+  const { error } = await db.from("score_overrides").update({ status: "rejected", approved_by: email }).eq("shop_id", shopId).eq("status", "draft");
+  if (error) console.error("retiring draft score overrides failed", error.message);
+}
+
 // G4 (plan v3 section 4): Stefan decides disputes the Dispute Handler handed over.
 // "No change" queues the dispute_no_change template; the hourly restore job then gives the
 // shop its old status back. "Hide" takes the shop offline (safe direction), tells the sender
@@ -58,7 +64,7 @@ export async function decideDispute(formData: FormData) {
     throw new Error("invalid decision");
   }
   // A decided dispute retires the agent's draft score corrections for that shop.
-  await db.from("score_overrides").update({ status: "rejected", approved_by: email }).eq("shop_id", d.shop_id).eq("status", "draft");
+  await retireDraftOverrides(db, d.shop_id, email);
   revalidatePath("/admin/herbeoordelingen");
   redirect("/admin/herbeoordelingen"); // drops an old ?fout= notice after a decision that worked
 }
@@ -140,7 +146,7 @@ export async function correctDispute(formData: FormData) {
     .update({ status: "agent_replied", reply_template_id: template, reply_slots: reply, resolved_note: `Corrected by ${email}: ${reason}` })
     .eq("id", id).eq("status", "awaiting_human");
   if (e7) throw new Error(e7.message);
-  await db.from("score_overrides").update({ status: "rejected", approved_by: email }).eq("shop_id", d.shop_id).eq("status", "draft");
+  await retireDraftOverrides(db, d.shop_id, email);
   updateTag("shops");
   revalidatePath("/admin/herbeoordelingen");
   redirect("/admin/herbeoordelingen"); // drops an old ?fout= notice after a decision that worked

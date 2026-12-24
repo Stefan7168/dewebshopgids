@@ -52,7 +52,8 @@ export async function removePhoto(formData: FormData) {
   const shopId = String(formData.get("shop_id") ?? "");
   if (!UUID.test(shopId)) throw new Error("invalid shop");
   const db = createServiceClient();
-  const { data: p } = await db.from("shop_photos").select("path").eq("shop_id", shopId).maybeSingle();
+  const { data: p, error: readError } = await db.from("shop_photos").select("path").eq("shop_id", shopId).maybeSingle();
+  if (readError) throw new Error(readError.message); // not "nothing to remove": the photo may still be live
   if (!p) return;
   const { error } = await db.from("shop_photos").delete().eq("shop_id", shopId);
   if (error) throw new Error(error.message);

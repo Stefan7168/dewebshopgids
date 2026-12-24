@@ -47,10 +47,12 @@ export async function requestClaim(_prev: FormState, formData: FormData): Promis
 
     const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
     const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
-    const [{ count: siteWide }, { count: forShop }] = await Promise.all([
+    const [{ count: siteWide, error: e1 }, { count: forShop, error: e2 }] = await Promise.all([
       db.from("shop_claims").select("id", { count: "exact", head: true }).gte("created_at", hourAgo),
       db.from("shop_claims").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).gte("created_at", dayAgo),
     ]);
+    // A count that failed is not "zero links": without the limits the form could mail a shop without end.
+    if (e1 || e2) throw new Error((e1 ?? e2)!.message);
     if ((siteWide ?? 0) >= CLAIM_SITE_WIDE_PER_HOUR) return { ok: false, message: "Het formulier is even druk. Probeer het over een uur nog eens." };
     if ((forShop ?? 0) >= CLAIM_PER_SHOP_PER_DAY) return { ok: false, message: "Voor deze webshop zijn vandaag al links verstuurd. Kijk in de inbox van het adres op je domein." };
 

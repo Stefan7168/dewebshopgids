@@ -33,10 +33,16 @@ export async function approveDrafts(formData: FormData) {
       priority: 7,
       slots: { subject: d.subject, body: d.body_md, shop_id: d.shop_id, shop_slug: d.shops.slug },
     }));
+  // A shop that opted out after its draft was written gets no mail: close the draft instead of leaving it "queued".
+  const optedOut = (drafts ?? []).filter((d) => d.shops.outreach_opt_out_at).map((d) => d.id);
+  if (optedOut.length) {
+    const { error: oErr } = await db.from("outreach_drafts").update({ status: "expired", approved_by: null }).in("id", optedOut);
+    if (oErr) throw new Error(oErr.message);
+  }
   if (rows.length) {
     const { error: qErr } = await db.from("email_queue").insert(rows);
     if (qErr) {
-      await db.from("outreach_drafts").update({ status: "draft", approved_by: null }).in("id", (drafts ?? []).map((d) => d.id));
+      await db.from("outreach_drafts").update({ status: "draft", approved_by: null }).in("id", (drafts ?? []).map((d) => d.id)).eq("status", "queued");
       throw new Error(qErr.message);
     }
   }
@@ -60,7 +66,10 @@ export async function optOutShop(formData: FormData) {
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error(`no shop with domain ${domain}`);
   const shopIds = data.map((s) => s.id);
-  await db.from("outreach_drafts").update({ status: "expired" }).in("shop_id", shopIds).in("status", ["draft", "approved"]);
-  await db.from("email_queue").delete().in("shop_id", shopIds).eq("template", "outreach_badge").is("sent_at", null);
+  // The waiting mail first: if this fails the page must say so, because the shop asked us to stop.
+  const { error: qErr } = await db.from("email_queue").delete().in("shop_id", shopIds).eq("template", "outreach_badge").is("sent_at", null);
+  if (qErr) throw new Error(qErr.message);
+  const { error: dErr } = await db.from("outreach_drafts").update({ status: "expired" }).in("shop_id", shopIds).in("status", ["draft", "approved", "queued"]);
+  if (dErr) throw new Error(dErr.message);
   revalidatePath("/admin/outreach");
 }

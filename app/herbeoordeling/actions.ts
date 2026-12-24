@@ -53,10 +53,12 @@ export async function submitDispute(_prev: FormState, formData: FormData): Promi
 
     const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
     const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
-    const [{ count: siteWide }, { count: forShop }] = await Promise.all([
+    const [{ count: siteWide, error: e1 }, { count: forShop, error: e2 }] = await Promise.all([
       db.from("disputes").select("id", { count: "exact", head: true }).neq("type", "prenotice").gte("created_at", hourAgo),
       db.from("disputes").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).neq("type", "prenotice").gte("created_at", dayAgo),
     ]);
+    // A count that failed is not "zero requests": without the limits a script could hide every shop's score.
+    if (e1 || e2) throw new Error((e1 ?? e2)!.message);
     if ((siteWide ?? 0) >= SITE_WIDE_PER_HOUR) return { ok: false, message: "Het formulier is even druk. Probeer het over een uur nog eens." };
     if ((forShop ?? 0) >= PER_SHOP_PER_DAY) return { ok: false, message: "Voor deze webshop zijn vandaag al meerdere verzoeken binnen. We behandelen ze allemaal; je hoeft niets opnieuw te sturen." };
 
@@ -95,13 +97,15 @@ export async function submitDispute(_prev: FormState, formData: FormData): Promi
     if (!to || !token) {
       // No address on the shop's own domain: a person checks who sent this. The message stays in the
       // disputes row (untrusted data); the escalation carries ids only.
-      await db.from("agent_escalations").insert({
+      const { error: escError } = await db.from("agent_escalations").insert({
         agent: "dispute-form",
         kind: "dispute_unverified_sender",
         title: `Verzoek (${type}) voor ${shop.slug} zonder adres op het eigen domein`,
         body_md: `Dispute \`${row.id}\` for shop \`${shop.slug}\`. No role address on ${shop.domain} is known and the sender used another domain. Check the sender before removing anything; the shop already shows "In beoordeling".`,
         label: "needs-human",
       });
+      // The dispute row itself is saved as awaiting_human, so /admin/herbeoordelingen still shows it.
+      if (escError) console.error("dispute escalation failed", escError.message);
       return { ok: true, message: `${RECEIVED} We kunnen niet automatisch controleren of je bij ${shop.name} hoort, dus een medewerker neemt binnen 2 werkdagen contact op. Sneller: stuur het verzoek opnieuw vanaf een e-mailadres op ${shop.domain}.` };
     }
 
@@ -141,7 +145,8 @@ export async function confirmRemoval(_prev: FormState, formData: FormData): Prom
     const { data: shop, error: e2 } = await db.from("shops").update({ status: "removed" }).eq("id", d.shop_id).select("name, domain, contact_email").single();
     if (e2) throw new Error(e2.message);
     updateTag("shops");
-    await db.from("disputes").update({ status: "resolved", resolved_at: now.toISOString(), resolved_note: "Removed by code after the signed link was clicked." }).eq("id", d.id);
+    const { error: e3 } = await db.from("disputes").update({ status: "resolved", resolved_at: now.toISOString(), resolved_note: "Removed by code after the signed link was clicked." }).eq("id", d.id);
+    if (e3) console.error("dispute resolve failed (the hourly job closes it)", e3.message);
     const to = confirmationRecipient(shop.contact_email, d.email, shop.domain);
     if (to) await sendEmail(to, removedEmail(shop.name), `dispute/${d.id}/removed`).catch((err) => console.error("removed email failed", err));
     return { ok: true, message: `Bevestigd. De pagina van ${shop.name} is offline. Je krijgt een bevestiging per mail.` };

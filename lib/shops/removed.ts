@@ -49,7 +49,7 @@ export function goneResponse(): Response {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Webshop verwijderd | ${esc(SITE.name)}</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;line-height:1.6;color:#111;background:#fff}main,footer{max-width:48rem;margin:0 auto;padding:2rem 1rem}h1{font-size:1.5rem;line-height:1.3}a{color:inherit}footer{border-top:1px solid #e5e5e5;font-size:.875rem;color:#555}@media (prefers-color-scheme:dark){body{color:#eee;background:#111}footer{border-color:#333;color:#aaa}}</style>
+<style>body{margin:0;font-family:system-ui,sans-serif;line-height:1.6;color:#111;background:#fff}main,footer{max-width:48rem;margin:0 auto;padding:2rem 1rem}h1{font-size:1.5rem;line-height:1.3}a{color:inherit}footer{border-top:1px solid #e5e5e5;font-size:.875rem;color:#555}</style>
 </head>
 <body>
 <main>

@@ -16,6 +16,9 @@ function decodeEntities(s: string): string {
   });
 }
 
+// All C0 control characters except tab, line feed, form feed and carriage return, plus DEL.
+const CONTROL_CHARS = new RegExp("[\\u0000-\\u0008\\u000B\\u000E-\\u001F\\u007F]", "g");
+
 export function htmlToText(html: string): string {
   return decodeEntities(
     html
@@ -24,6 +27,8 @@ export function htmlToText(html: string): string {
       .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article|\/footer|\/header)\b[^>]*>/gi, "\n")
       .replace(/<[^>]+>/g, " "),
   )
+    // Control characters carry no text, and Postgres refuses a NUL byte: one such page must not stop the crawl.
+    .replace(CONTROL_CHARS, " ")
     .replace(/[ \t\f\v ]+/g, " ")
     .replace(/ *\n[\s]*/g, "\n")
     .trim();

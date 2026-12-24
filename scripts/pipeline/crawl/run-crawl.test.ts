@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createPoliteFetcher, type FetchImpl } from "../fetch-polite";
 import { createFixtureFetch } from "../test-utils/fixture-fetch";
 import { crawlShop } from "./crawl-shop";
-import { crawlFailed, crawlKind, crawlVerdict } from "./run-crawl";
+import { crawlFailed, crawlKind, crawlSafely, crawlVerdict } from "./run-crawl";
 
 describe("crawlFailed", () => {
   it("fails over 10% errors once there are at least 3", () => {
@@ -51,5 +51,15 @@ describe("a night without network (rehearsal 2026-10-29)", () => {
     const verdict = await night(["houtatelier.test", "makerij.test", "lampenhuis.test"], f.fetchImpl);
     expect(verdict()).toEqual({ summary: "crawled 3 shops, 0 failed, 0 blocked by robots.txt" });
     expect(f.requests.length).toBeGreaterThan(3);
+  });
+});
+
+describe("one shop whose pages break the crawler", () => {
+  it("counts as that shop's failed crawl, with a row to store, instead of stopping the night", async () => {
+    const r = await crawlSafely(async () => {
+      throw new Error("boom");
+    }, "raar.nl");
+    expect(crawlKind(r)).toBe("failed");
+    expect(r).toMatchObject({ ok: false, error: "crawl error: boom", pages: [{ url: "https://raar.nl/", pageType: "home", statusCode: null, text: null }] });
   });
 });

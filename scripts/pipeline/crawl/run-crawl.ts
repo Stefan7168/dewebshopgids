@@ -88,15 +88,42 @@ export async function runCrawl(sql: Sql, fetchPolite = createPoliteFetcher().fet
   const queue = [...shops];
   async function worker() {
     for (let s = queue.shift(); s; s = queue.shift()) {
-      const r = await crawlShop(fetchPolite, s.domain);
+      let r = await crawlSafely(fetchPolite, s.domain);
+      try {
+        await storeCrawl(sql, s.id, r);
+      } catch (err) {
+        // The shop's data could not be stored. Record the attempt alone; if that fails too the database is down and the step stops.
+        console.error(`crawl ${s.domain}: store failed`, err);
+        r = failedCrawl(s.domain, `store failed: ${errorText(err)}`);
+        await storeCrawl(sql, s.id, r);
+      }
       const kind = crawlKind(r);
       if (kind === "robots") robotsBlocked++;
       else if (kind === "failed") failed++;
-      await storeCrawl(sql, s.id, r);
     }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, shops.length) }, worker));
   return crawlVerdict(shops.length, failed, robotsBlocked);
+}
+
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 200);
+
+/** A crawl that failed before any page came back: one home row, so the attempt is on record and the shop waits its turn again. */
+export function failedCrawl(domain: string, error: string): CrawlResult {
+  return { ok: false, error, pages: [{ url: `https://${domain}/`, pageType: "home", statusCode: null, robotsAllowed: true, text: null }] };
+}
+
+/**
+ * crawlShop, but an unexpected error in one shop's pages counts as that shop's failed crawl.
+ * Without this one odd site stops the whole step, is never stored, and so is first in line again every night.
+ */
+export async function crawlSafely(fetchPolite: Parameters<typeof crawlShop>[0], domain: string): Promise<CrawlResult> {
+  try {
+    return await crawlShop(fetchPolite, domain);
+  } catch (err) {
+    console.error(`crawl ${domain}: unexpected error`, err);
+    return failedCrawl(domain, `crawl error: ${errorText(err)}`);
+  }
 }
 
 /** A shop whose robots.txt keeps us out made a choice; it is not a pipeline error. Anything else that is not ok is. */

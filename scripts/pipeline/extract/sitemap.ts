@@ -11,15 +11,36 @@ export function parseSitemap(xml: string): ParsedSitemap {
   return { kind, locs };
 }
 
+/** Lowercase path of a URL, or null when it is not a URL. Sitemap content is untrusted: a bad <loc> must not throw. */
+function pathOf(url: string): string | null {
+  try {
+    return new URL(url).pathname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** A <loc> as an absolute http(s) URL (some sitemaps list paths only), or null when it is neither. */
+function absoluteLoc(loc: string, sitemapUrl: string): string | null {
+  try {
+    const u = new URL(loc, sitemapUrl);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Child sitemaps that list products, by the naming conventions of the big platforms. */
 export function isProductSitemap(url: string): boolean {
-  const path = new URL(url).pathname.toLowerCase();
+  const path = pathOf(url);
+  if (path === null) return false;
   return /product/.test(path) && !/categor|product[_-]cat|collection|tag|brand|blog|page/.test(path);
 }
 
 /** Product page URLs in a flat urlset, for shops without a product sitemap. */
 export function isProductUrl(url: string): boolean {
-  const path = new URL(url).pathname.toLowerCase();
+  const path = pathOf(url);
+  if (path === null) return false;
   return /\/(products?|produkt|artikel|p)\/[^/]+\/?$/.test(path) || /\.html$/.test(path) && /-\d{3,}\.html$/.test(path);
 }
 
@@ -46,8 +67,9 @@ export async function countProductsFromSitemaps(
     if (!xml) continue;
     const parsed = parseSitemap(xml);
     if (parsed.kind === "index") {
-      const children = parsed.locs.filter((l) => isProductSitemap(l));
-      queue.push(...(children.length ? children : parsed.locs));
+      const locs = parsed.locs.flatMap((l) => absoluteLoc(l, url) ?? []);
+      const children = locs.filter((l) => isProductSitemap(l));
+      queue.push(...(children.length ? children : locs));
     } else if (parsed.kind === "urlset") {
       if (isProductSitemap(url)) {
         foundProductSitemap = true;

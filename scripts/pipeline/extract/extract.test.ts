@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { countProductsFromSitemaps, isProductSitemap, parseSitemap } from "./sitemap";
+import { countProductsFromSitemaps, isProductSitemap, isProductUrl, parseSitemap } from "./sitemap";
+import { htmlToText } from "./text";
 import { detectPlatform } from "./platform";
 import { hasKvkNumber } from "./kvk";
 import { extractRoleEmail } from "./contact-email";
@@ -36,6 +37,22 @@ describe("sitemap product count", () => {
   });
   it("returns null without sitemaps", async () => {
     expect(await countProductsFromSitemaps(["https://x.nl/sitemap.xml"], async () => null)).toBeNull();
+  });
+  it("reads an index that lists paths or broken entries instead of failing the shop's crawl", async () => {
+    const index = "<sitemapindex><sitemap><loc>/sitemap_products_1.xml</loc></sitemap><sitemap><loc>http://[broken</loc></sitemap><sitemap><loc>mailto:x@a.nl</loc></sitemap></sitemapindex>";
+    const files: Record<string, string> = {
+      "https://a.nl/sitemap.xml": index,
+      "https://a.nl/sitemap_products_1.xml": "<urlset><url><loc>https://a.nl/products/kast</loc></url></urlset>",
+    };
+    expect(await countProductsFromSitemaps(["https://a.nl/sitemap.xml"], async (u) => files[u] ?? null)).toEqual({ count: 1, method: "sitemap" });
+    expect(isProductSitemap("/product-sitemap.xml")).toBe(false);
+    expect(isProductUrl("products/kast")).toBe(false);
+  });
+});
+
+describe("htmlToText", () => {
+  it("drops control characters, which Postgres cannot store, and keeps line breaks", () => {
+    expect(htmlToText("<p>Hand\u0000gemaakt\u0007 in</p><p>Utrecht\u007f</p>")).toBe("Hand gemaakt in\nUtrecht");
   });
 });
 

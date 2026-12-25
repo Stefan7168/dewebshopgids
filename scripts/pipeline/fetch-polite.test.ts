@@ -128,3 +128,72 @@ describe("fetchPolite on 3 fixture shops (no network)", () => {
     expect((await polite.fetchPolite("file:///etc/passwd")).kind).toBe("error");
   });
 });
+
+/** A tiny web: path-only keys are 200 pages, { to } is a 301. robots.txt per host, 404 when absent. */
+function web(pages: Record<string, string | { to: string }>) {
+  const requests: string[] = [];
+  const polite = createPoliteFetcher({
+    fetchImpl: async (url, init) => {
+      requests.push(url);
+      expect(init.redirect).toBe("manual");
+      const page = pages[url];
+      if (page === undefined) return new Response("not found", { status: 404 });
+      if (typeof page === "string") return new Response(page, { status: 200, headers: { "content-type": url.endsWith(".txt") ? "text/plain" : "text/html" } });
+      return new Response("", { status: 301, headers: { location: page.to } });
+    },
+    sleep: async () => {},
+    minIntervalMs: 0,
+  });
+  return { polite, requests };
+}
+
+describe("redirects", () => {
+  it("checks the robots.txt of the host a redirect lands on, and stays out when it says so", async () => {
+    const { polite, requests } = web({
+      "https://shop.test/": { to: "https://platform.test/shop" },
+      "https://platform.test/robots.txt": "User-agent: *\nDisallow: /",
+      "https://platform.test/shop": "<p>secret</p>",
+    });
+    const res = await polite.fetchPolite("https://shop.test/");
+    expect(res).toEqual({ kind: "robots_disallowed", url: "https://shop.test/" });
+    expect(requests).not.toContain("https://platform.test/shop");
+    expect(requests).toContain("https://platform.test/robots.txt");
+  });
+
+  it("follows an allowed redirect to another host and reports where it ended", async () => {
+    const { polite } = web({
+      "https://shop.test/": { to: "https://www.shop.test/" },
+      "https://www.shop.test/": "<p>welkom</p>",
+    });
+    const res = await polite.fetchPolite("https://shop.test/");
+    expect(res).toMatchObject({ kind: "ok", url: "https://shop.test/", finalUrl: "https://www.shop.test/", status: 200, text: "<p>welkom</p>" });
+  });
+
+  it("respects Disallow for a path reached by a redirect on the same host, and resolves relative targets", async () => {
+    const { polite, requests } = web({
+      "https://shop.test/robots.txt": "User-agent: *\nDisallow: /checkout",
+      "https://shop.test/kopen": { to: "/checkout" },
+    });
+    expect((await polite.fetchPolite("https://shop.test/kopen")).kind).toBe("robots_disallowed");
+    expect(requests).not.toContain("https://shop.test/checkout");
+  });
+
+  it("gives up after five redirects and never leaves http(s)", async () => {
+    const loop = web({ "https://a.test/": { to: "https://a.test/x" }, "https://a.test/x": { to: "https://a.test/" } });
+    expect(await loop.polite.fetchPolite("https://a.test/")).toMatchObject({ kind: "error", error: "too many redirects" });
+    expect(loop.requests.filter((u) => !u.endsWith("robots.txt"))).toHaveLength(6);
+    const odd = web({ "https://b.test/": { to: "ftp://b.test/file" } });
+    expect(await odd.polite.fetchPolite("https://b.test/")).toMatchObject({ kind: "error", error: "redirect to an unsupported protocol" });
+  });
+
+  it("follows a robots.txt that redirects, also to another host", async () => {
+    const { polite } = web({
+      "https://shop.test/robots.txt": { to: "https://www.shop.test/robots.txt" },
+      "https://www.shop.test/robots.txt": "User-agent: *\nDisallow: /prive",
+      "https://shop.test/prive": "<p>x</p>",
+      "https://shop.test/": "<p>home</p>",
+    });
+    expect((await polite.fetchPolite("https://shop.test/prive")).kind).toBe("robots_disallowed");
+    expect((await polite.fetchPolite("https://shop.test/")).kind).toBe("ok");
+  });
+});

@@ -17,6 +17,9 @@ describe("auditorTotal", () => {
   it("sums the sub-scores", () => expect(auditorTotal(sub, false, false)).toBe(91));
   it("applies the marketplace cap and the keurmerk floor like the pipeline", () => {
     expect(auditorTotal(sub, true, false)).toBe(30);
+    // The maker part is capped at 5 before the sum, as in lib/scoring/compute.ts.
+    expect(auditorTotal({ maker: 30, focus: 0, identity: 0, scale: 0, origin: 0 }, true, false)).toBe(5);
+    expect(auditorTotal({ maker: 30, focus: 10, identity: 6, scale: 0, origin: 0 }, true, false)).toBe(21);
     expect(auditorTotal({ maker: 0, focus: 0, identity: 6, scale: 0, origin: 0 }, true, true)).toBe(25);
     expect(auditorTotal({ maker: 0, focus: 0, identity: 0, scale: 0, origin: 0 }, false, false)).toBe(1);
   });

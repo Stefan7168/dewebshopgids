@@ -14,7 +14,7 @@
 //   finish --run ID --status ok|failed --summary S      (adds the run's MAE to the summary)
 import { checkKillSwitch, connect, finishAgentRun, startAgentRun, type Sql } from "../../shared/audit";
 import { wrapUntrusted } from "../../shared/untrusted";
-import { KEURMERK_FLOOR, MAX_POINTS, PATTERN_TOTAL_CAP } from "../../../lib/scoring/weights";
+import { KEURMERK_FLOOR, MAX_POINTS, PATTERN_MAKER_CAP, PATTERN_TOTAL_CAP } from "../../../lib/scoring/weights";
 
 const AGENT = "score-auditor";
 export const PROMPT_VERSION = "a1";
@@ -40,7 +40,9 @@ export function verdictFor(delta: number, marketplaceDisagrees: boolean): "agree
 
 /** The auditor's total from its own sub-scores, with the same cap and floor as lib/scoring. */
 export function auditorTotal(sub: Record<SubKey, number>, marketplace: boolean, keurmerkVerified: boolean): number {
-  let total = SUB_KEYS.reduce((s, k) => s + sub[k], 0);
+  // Same order as computeScore: the maker part is capped first, then the total.
+  const maker = marketplace ? Math.min(sub.maker, PATTERN_MAKER_CAP) : sub.maker;
+  let total = SUB_KEYS.reduce((s, k) => s + (k === "maker" ? maker : sub[k]), 0);
   if (marketplace) total = Math.min(total, PATTERN_TOTAL_CAP);
   if (keurmerkVerified) total = Math.max(total, KEURMERK_FLOOR);
   return Math.max(1, Math.min(100, total));

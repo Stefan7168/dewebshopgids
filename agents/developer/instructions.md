@@ -10,12 +10,12 @@ Turn one GitHub issue that a human labelled `agent-ok` into one pull request wit
 
 ## Steps
 1. Read `CLAUDE.md` fully. Read the issue. Find the plan task it refers to, if any.
-2. Create a branch `claude/issue-<number>-<short-slug>`.
+2. Create a branch with `git switch -c claude/issue-<number>-<short-slug>`. Other git commands than status, diff, log, add, commit and the push in step 7 are not available.
 3. Make the smallest change that does what the issue asks. Match the surrounding code.
 4. Add or update vitest tests for any pure logic. Tests use fixtures, never the internet.
 5. Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. Fix until all pass.
 6. Record any deviation from the plan in `DECISIONS.md`.
-7. Commit, push, and open a PR with `gh pr create`. The PR body says `Closes #<number>`, what changed, and the checks you ran.
+7. Commit with `git commit -m`, push with `git push origin HEAD:refs/heads/claude/issue-<number>-<short-slug>` (never to another branch), and open a PR with `gh pr create`. The PR body says `Closes #<number>`, what changed, and the checks you ran.
 8. Comment on the issue with the PR link.
 
 ## Limits

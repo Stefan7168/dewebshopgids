@@ -18,6 +18,10 @@ How to operate dewebshopgids.nl without any chat history. Read `CLAUDE.md` first
 | Claude Code routines | One per agent in `agents/<name>/agent.json` (`schedule.cron`, Europe/Amsterdam) | See each `agent.json` |
 | `claude-developer.yml`, `claude-reviewer.yml` | Developer acts on issues a human labelled `agent-ok`; Reviewer reviews PRs | On label / PR |
 
+### Keeping the Developer agent off main
+The Developer workflow can write to the repository, because it must push its `claude/` branches. Its tool list only allows pushes to `claude/` branches, but a tool list is not a hard stop. The hard stop is a GitHub ruleset, which only Stefan can set: Settings, Rules, Rulesets, New branch ruleset, target `main`, turn on "Restrict updates", and add yourself (and any app that may push to main) under "Bypass list". Without it, nothing in GitHub stops a workflow from pushing to main. Set it before adding `ANTHROPIC_API_KEY` to the `production` environment.
+
+
 Secrets: GitHub Environment `production` (bound to `main`) for jobs, Vercel env vars for the site, each agent's role password only in its own routine. `.env.example` lists every variable and where it lives.
 
 ## 2. Set up an agent routine

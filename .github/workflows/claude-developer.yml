@@ -20,12 +20,15 @@ concurrency:
 
 jobs:
   develop:
-    # Start on the agent-ok label, or on an @claude comment from a human.
+    # Start on the agent-ok label from a human, or on an @claude comment from the repository owner
+    # on an issue that already has agent-ok. A comment alone never starts work: anyone can comment.
     if: >-
       vars.AGENTS_PAUSED != 'true' &&
       (
         (github.event_name == 'issues' && github.event.label.name == 'agent-ok' && github.event.sender.type == 'User') ||
-        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.type == 'User')
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') &&
+          github.event.comment.user.type == 'User' && github.event.comment.author_association == 'OWNER' &&
+          contains(github.event.issue.labels.*.name, 'agent-ok'))
       )
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -47,6 +50,8 @@ jobs:
           prompt: |
             You are the Developer agent. Read agents/developer/instructions.md and follow it exactly.
             Work on issue #${{ github.event.issue.number }} only.
+          # Git is limited to the commands the steps need, and pushes go to claude/ branches only.
+          # This list is a guide rail, not a wall: the hard stop for main is a branch ruleset (docs/runbook.md).
           claude_args: >-
             --max-turns 40
-            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(npm run lint),Bash(npm run typecheck),Bash(npm test),Bash(npm run build),Bash(git:*),Bash(gh pr create:*),Bash(gh issue view:*),Bash(gh issue comment:*)"
+            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(npm run lint),Bash(npm run typecheck),Bash(npm test),Bash(npm run build),Bash(git status),Bash(git diff:*),Bash(git log:*),Bash(git switch -c claude/:*),Bash(git add:*),Bash(git commit -m:*),Bash(git push origin HEAD:refs/heads/claude/:*),Bash(gh pr create:*),Bash(gh issue view:*),Bash(gh issue comment:*)"

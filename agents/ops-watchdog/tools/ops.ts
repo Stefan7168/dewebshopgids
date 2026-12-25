@@ -32,8 +32,11 @@ export function digestDue(now: Date): boolean {
   return get("weekday") === "Sun" && get("hour") === "17";
 }
 
+/** Jobs the Watchdog never pauses: the 48-hour dispute duty, and what delivers and lifts its pauses. Same list as migration 0030. */
+export const NEVER_PAUSED = ["dispute-removals", "dispute-restore", "dispute-replies", "email-sender", "health", "escalations", AGENT];
+
 async function pausable(sql: Sql, agent: string): Promise<boolean> {
-  if (agent === AGENT) return false;
+  if (NEVER_PAUSED.includes(agent)) return false;
   const [row] = await sql`select 1 from public.agent_schedule where agent = ${agent}`;
   return Boolean(row);
 }
@@ -84,11 +87,12 @@ async function main() {
       case "pause": {
         const runId = need("run");
         const agent = need("agent");
-        if (!(await pausable(sql, agent))) throw new Error(`cannot pause ${agent}: not in agent_schedule, or it is the Watchdog`);
+        if (!(await pausable(sql, agent))) throw new Error(`cannot pause ${agent}: not in agent_schedule, or it is a job the Watchdog never pauses`);
         const reason = need("reason").slice(0, 500);
         const until = new Date(Date.now() + PAUSE_HOURS * 3600 * 1000).toISOString();
         await sql.begin(async (tx) => {
-          for (const [key, value] of [[`enabled.${agent}`, false], [`paused_until.${agent}`, until]] as const) {
+          // The end date goes first: the database refuses a switch-off that has none (migration 0030).
+          for (const [key, value] of [[`paused_until.${agent}`, until], [`enabled.${agent}`, false]] as const) {
             await tx`
               insert into public.agent_settings (key, value) values (${key}, ${tx.json(value)})
               on conflict (key) do update set value = excluded.value`;

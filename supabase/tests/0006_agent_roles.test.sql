@@ -69,6 +69,12 @@ select pg_temp.must_fail('agent_scout', $$insert into public.shops (slug, name, 
 select pg_temp.must_pass('agent_dispute', $$insert into public.score_overrides (shop_id, proposed_by, old_total, new_total, reason) select id, 'agent', 50, 45, 'test' from public.shops where slug = 'a'$$);
 select pg_temp.must_fail('agent_dispute', $$insert into public.score_overrides (shop_id, proposed_by, new_total, reason, status) select id, 'agent', 45, 'x', 'approved' from public.shops where slug = 'a'$$);
 select pg_temp.must_pass('agent_dispute', $$update public.disputes set status = 'agent_replied', resolved_note = 'checked'$$);
+-- Since 0030 the agent only sees open disputes for update, so a later write changes nothing.
+select pg_temp.must_pass('agent_dispute', $$update public.disputes set status = 'resolved'$$);
+do $$ begin
+  assert not exists (select 1 from public.disputes where status = 'resolved'), 'agent_dispute resolved a dispute';
+end $$;
+insert into public.disputes (shop_id, email, type) values ((select id from public.shops where slug = 'a'), 'info@a.nl', 'objection');
 select pg_temp.must_fail('agent_dispute', $$update public.disputes set status = 'resolved'$$);
 select pg_temp.must_fail('agent_dispute', $$select email from public.disputes$$);
 
@@ -84,6 +90,9 @@ select pg_temp.must_fail('agent_analyst', $$select * from public.disputes$$);
 select pg_temp.must_fail('agent_analyst', $$update public.shops set description_nl = 'x'$$);
 
 -- Ops Watchdog: may pause, never unpause.
+-- Since 0030 a switch-off needs an end date first.
+select pg_temp.must_fail('agent_ops', $$insert into public.agent_settings (key, value) values ('enabled.shop-scout', 'false')$$);
+select pg_temp.must_pass('agent_ops', $$insert into public.agent_settings (key, value) values ('paused_until.shop-scout', to_jsonb(now() + interval '48 hours'))$$);
 select pg_temp.must_pass('agent_ops', $$insert into public.agent_settings (key, value) values ('enabled.shop-scout', 'false')$$);
 select pg_temp.must_fail('agent_ops', $$update public.agent_settings set value = 'true' where key = 'enabled.shop-scout'$$);
 do $$ begin

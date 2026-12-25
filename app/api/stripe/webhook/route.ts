@@ -10,6 +10,12 @@ import { createServiceClient } from "@/lib/supabase/service";
 /** PostgREST and Postgres codes for a table that does not exist (yet). */
 const MISSING_TABLE = ["PGRST205", "42P01"];
 
+/**
+ * The fixed Payment Link takes any client_reference_id, so a payment can name a shop id we do not have.
+ * No retry will ever find it: answer 200 and hand it to a person, like every other payment we cannot link.
+ */
+const UNKNOWN_SHOP = "unknown_shop";
+
 type Db = ReturnType<typeof createServiceClient>;
 
 /** Subscriptions this webhook already refused: their escalation titles end with "(<problem>, <subscription id>)". */
@@ -21,6 +27,7 @@ async function refusedBefore(db: Db, subscriptionId: string): Promise<boolean | 
 
 /**
  * Paid, but this shop may not have what it paid for: a person refunds or cancels in Stripe. Ids only; 200 so Stripe stops retrying.
+ * `slug` is the shop id when the shop is unknown.
  * One escalation per subscription: a retried or resent event does not file it again.
  */
 async function refuseLink(db: Db, what: "badge" | "Uitgelicht", slug: string, subscriptionId: string, problem: string) {
@@ -64,14 +71,13 @@ export async function POST(req: NextRequest) {
     if (shopRes.error || claimRes.error || (slotRes.error && !MISSING_TABLE.includes(slotRes.error.code))) return NextResponse.json({ ok: false, error: "database" }, { status: 500 });
     const slots = slotRes.data ?? [];
     const shop = shopRes.data;
-    const problem = shop
-      ? uitgelichtProblem(shop, {
-          alreadyLinked: slots.some((p) => p.stripe_subscription_id === action.subscriptionId),
-          hasVerifiedClaim: (claimRes.count ?? 0) > 0,
-          otherActiveSlot: slots.some((p) => p.stripe_subscription_id !== action.subscriptionId && p.active_until != null && p.active_until >= today),
-        })
-      : null;
-    if (shop && problem) return refuseLink(db, "Uitgelicht", shop.slug, action.subscriptionId, problem);
+    if (!shop) return refuseLink(db, "Uitgelicht", action.shopId, action.subscriptionId, UNKNOWN_SHOP);
+    const problem = uitgelichtProblem(shop, {
+      alreadyLinked: slots.some((p) => p.stripe_subscription_id === action.subscriptionId),
+      hasVerifiedClaim: (claimRes.count ?? 0) > 0,
+      otherActiveSlot: slots.some((p) => p.stripe_subscription_id !== action.subscriptionId && p.active_until != null && p.active_until >= today),
+    });
+    if (problem) return refuseLink(db, "Uitgelicht", shop.slug, action.subscriptionId, problem);
     const { error } = await db
       .from("featured_placements")
       .upsert({ shop_id: action.shopId, stripe_subscription_id: action.subscriptionId, active_until: action.until }, { onConflict: "stripe_subscription_id" });
@@ -97,8 +103,9 @@ export async function POST(req: NextRequest) {
   if (action.kind === "link") {
     const { data: shop, error } = await db.from("shops").select("slug, status, score, verified_badge_until, stripe_subscription_id").eq("id", action.shopId).maybeSingle();
     if (error) return NextResponse.json({ ok: false, error: "database" }, { status: 500 });
-    const problem = shop ? paidLinkProblem(shop, action.subscriptionId) : null;
-    if (shop && problem) return refuseLink(db, "badge", shop.slug, action.subscriptionId, problem);
+    if (!shop) return refuseLink(db, "badge", action.shopId, action.subscriptionId, UNKNOWN_SHOP);
+    const problem = paidLinkProblem(shop, action.subscriptionId);
+    if (problem) return refuseLink(db, "badge", shop.slug, action.subscriptionId, problem);
   }
 
   const shops = db.from("shops");

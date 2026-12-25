@@ -8,7 +8,8 @@
 //         --marketplace true|false --note "rationale"
 //                                  writes score_checks; delta over 20 or a marketplace disagreement escalates
 //   keurmerk-queue                 shops with keurmerk_status 'unverified' and their certificate page text
-//   keurmerk --shop ID --status verified|unverified --method "what the certificate text shows"
+//   keurmerk --shop ID --method "what the certificate text shows" [--run ID]
+//                                  proposes the check; a person approves it in /admin/keurmerken (migration 0031)
 //   drift                          mean score of the last 7 days against the 4 weeks before
 //   escalate --run ID --kind K --title T --body B
 //   finish --run ID --status ok|failed --summary S      (adds the run's MAE to the summary)
@@ -155,18 +156,24 @@ async function main() {
         const rows = await sql<{ id: string; domain: string; keurmerk: string[]; url: string; text_excerpt: string | null }[]>`
           select s.id, s.domain, s.keurmerk, c.url, c.text_excerpt from public.shops s
           join public.crawl_pages c on c.shop_id = s.id and c.page_type = 'keurmerk_certificate'
-          where s.keurmerk_status = 'unverified' and s.status in ('draft', 'hidden') order by s.id limit 30`;
+          where s.keurmerk_status = 'unverified' and s.status in ('draft', 'hidden')
+            and not exists (select 1 from public.keurmerk_proposals p where p.shop_id = s.id and p.status in ('proposed', 'rejected'))
+          order by s.id limit 30`;
         for (const r of rows) console.log(`=== shop ${r.id} (${r.domain}) claims ${r.keurmerk.join(", ")}\n${wrapUntrusted(`${r.url}\n${r.text_excerpt ?? "(no text)"}`)}`);
         if (rows.length === 0) console.log("queue empty");
         return;
       }
       case "keurmerk": {
-        const status = need("status");
-        if (status !== "verified" && status !== "unverified") throw new Error("--status must be verified or unverified");
+        // The Auditor never verifies. It proposes; the database refuses anything else (migration 0031).
+        const method = need("method").slice(0, 300);
+        const runId = arg("run") ?? null;
         const rows = await sql`
-          update public.shops set keurmerk_status = ${status}, keurmerk_verified_method = ${`auditor: ${need("method").slice(0, 200)}`}
-          where id = ${need("shop")} and keurmerk_status = 'unverified' returning id`;
-        console.log(JSON.stringify({ ok: rows.length === 1 }));
+          insert into public.keurmerk_proposals (shop_id, keurmerk, method, agent_run_id)
+          select s.id, s.keurmerk, ${method}, ${runId} from public.shops s
+          where s.id = ${need("shop")} and s.keurmerk_status = 'unverified' and s.status in ('draft', 'hidden')
+            and not exists (select 1 from public.keurmerk_proposals p where p.shop_id = s.id and p.status = 'proposed')
+          returning id`;
+        console.log(JSON.stringify({ ok: rows.length === 1, proposed: rows.length === 1 }));
         return;
       }
       case "drift": {

@@ -13,7 +13,7 @@ Check the pipeline's authenticity scores independently, so a wrong score is caug
    - Score the five sub-scores with `skills/rubric.md`, without looking up the pipeline's numbers first.
    - `check --run <run_id> --shop <id> --maker N --focus N --identity N --scale N --origin N --marketplace true|false --note "<2 to 4 sentences: the evidence you relied on, quoted briefly>"`.
    - The tool computes the delta and the verdict, and files an escalation itself when the delta is over 20 points or you disagree on marketplace or dropship.
-3. `keurmerk-queue`. Mark a shop `verified` only when the certificate page text names the shop's domain and the keurmerk is current: `keurmerk --shop <id> --status verified --method "<what the text shows>"`. If unclear, leave it.
+3. `keurmerk-queue`. You never verify a keurmerk yourself. Propose a shop only when the certificate page text names the shop's domain and the keurmerk is current: `keurmerk --run <run_id> --shop <id> --method "<what the text shows, in your own words>"`. Stefan approves or rejects the proposal in `/admin/keurmerken`. If unclear, leave it.
 4. On Mondays only: `drift`. If `flag` is true, `escalate --run <run_id> --kind score_drift --title "Score drift of <diff> points" --body "<numbers and what may cause it>"`.
 5. `finish --run <run_id> --status ok --summary "<audited N, agree A, review R, escalate E; notable: ...>"`. The tool adds the MAE. Use `--status failed` if a step failed, and say which.
 

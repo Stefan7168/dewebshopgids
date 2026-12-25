@@ -18,16 +18,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Skip, without a failure email, while the production secrets are not set yet.
-  # A manual run still fails, so a missing secret stays visible when you test.
-  gate:
+  # One job, so an hourly run is billed once. The first step checks the secrets; while they are
+  # not set the run ends there without a failure email. A manual run still fails, so a missing
+  # secret stays visible when you test.
+  enforce:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     environment: production
-    outputs:
-      ready: ${{ steps.check.outputs.ready }}
     steps:
       - id: check
+        name: Check that the production secrets are set
         env:
           PIPELINE_DATABASE_URL: ${{ secrets.PIPELINE_DATABASE_URL }}
         run: |
@@ -37,32 +37,29 @@ jobs:
           echo "ready=false" >> "$GITHUB_OUTPUT"
           echo "::notice::Skipped: secrets not set in the production environment:$missing"
           [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]
-  enforce:
-    needs: gate
-    if: needs.gate.outputs.ready == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: production
-    steps:
       - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.check.outputs.ready == 'true'
       - name: Apply confirmed removals
+        if: steps.check.outputs.ready == 'true'
         env:
           DATABASE_URL: ${{ secrets.PIPELINE_DATABASE_URL }}
           REVALIDATE_URL: ${{ vars.REVALIDATE_URL }}
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: npx tsx scripts/disputes/enforce-removals.ts
       - name: Queue dispute replies
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.check.outputs.ready == 'true' }}
         env:
           DATABASE_URL: ${{ secrets.PIPELINE_DATABASE_URL }}
         run: npx tsx scripts/disputes/queue-replies.ts
       - name: Send due emails
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.check.outputs.ready == 'true' }}
         env:
           DATABASE_URL: ${{ secrets.PIPELINE_DATABASE_URL }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
@@ -71,7 +68,7 @@ jobs:
           STRIPE_BADGE_LINK: ${{ vars.STRIPE_BADGE_LINK }}
         run: npx tsx scripts/email/send-queue.ts
       - name: Restore answered shops
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.check.outputs.ready == 'true' }}
         env:
           DATABASE_URL: ${{ secrets.PIPELINE_DATABASE_URL }}
           REVALIDATE_URL: ${{ vars.REVALIDATE_URL }}

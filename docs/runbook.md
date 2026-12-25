@@ -34,6 +34,7 @@ Secrets: GitHub Environment `production` (bound to `main`) for jobs, Vercel env 
 
 - Soft: `/admin/agents`, type STOP: sets `agent_settings.agents_enabled = false`; every job exits at `checkKillSwitch()`. With `GITHUB_DISPATCH_TOKEN` set it also starts the hard stop.
 - Hard: run `kill-switch.yml`. Every agent role and the `pipeline` role get `NOLOGIN`, a random unknown password and their connections closed. Also pause each routine in the routines UI. To restart the nightly pipeline afterwards, run `scripts/agents/set-role-password.ts pipeline` with the admin URL and put the new URL in the `PIPELINE_DATABASE_URL` secret.
+- While everything is stopped (soft or hard), the hourly dispute jobs do not run: no removal backstop, no dispute replies, no email. A removal still happens at once when the shop clicks its confirm link, because that is site code. Check `/admin/herbeoordelingen` once a day until you restart, so no confirmed removal or objection waits longer than 48 hours.
 - Restart: the enable button in `/admin/agents`, then step 2.1 per role to give it a new password, and update each routine.
 
 ## 4. Common incidents

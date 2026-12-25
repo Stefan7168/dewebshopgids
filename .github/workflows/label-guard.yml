@@ -32,3 +32,34 @@ jobs:
             fi
           done
           echo "OK: linked issues: ${issues:-none}"
+      # CLAUDE.md section 6: the protected folders change only with an issue a human labelled agent-ok.
+      # The owner's own PRs pass: the rule is for agents.
+      - name: Protected folders need a linked agent-ok issue
+        if: github.event.pull_request.author_association != 'OWNER'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          touched=""
+          page=1
+          while :; do
+            names=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page" --jq '.[] | .filename, (.previous_filename // empty)')
+            [ -n "$names" ] || break
+            touched="$touched$(printf '%s\n' "$names" | grep -E '^(\.github|\.claude|supabase/migrations|lib/scoring|agents)/' || true)"$'\n'
+            page=$((page + 1))
+          done
+          touched=$(printf '%s' "$touched" | sed '/^$/d' | sort -u)
+          if [ -z "$touched" ]; then echo "OK: no protected folder touched"; exit 0; fi
+          issues=$(printf '%s' "$BODY" | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true)
+          for n in $issues; do
+            ok=$(gh api "repos/$REPO/issues/$n/events?per_page=100" \
+              --jq '[.[] | select(.event=="labeled" and .label.name=="agent-ok" and .actor.type=="User")] | length')
+            has=$(gh api "repos/$REPO/issues/$n" --jq '[.labels[].name] | index("agent-ok") != null')
+            if [ "$ok" -gt 0 ] && [ "$has" = "true" ]; then echo "OK: issue #$n carries a human agent-ok"; exit 0; fi
+          done
+          echo "::error::This PR changes protected folders but links no issue that a human labelled agent-ok:"
+          printf '%s\n' "$touched"
+          exit 1

@@ -1,6 +1,7 @@
 # Reviewer agent: reviews a PR when it is marked ready or labelled.
 # Runs on pull_request_target so the workflow and CLAUDE.md come from main,
 # never from the PR. The PR head is checked out as data in ./pr-head.
+# PRs from forks are skipped: their text is written by strangers and this job holds secrets.
 # Instructions: agents/reviewer/instructions.md.
 name: Claude Reviewer
 
@@ -45,6 +46,7 @@ jobs:
       needs.gate.outputs.ready == 'true' &&
       vars.AGENTS_PAUSED != 'true' &&
       !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.action != 'labeled' || github.event.label.name == 'review')
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -53,12 +55,12 @@ jobs:
       # The Reviewer runs under its own GitHub App so it is never the PR author
       # and its approval counts as a review.
       - id: app-token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
         with:
           app-id: ${{ secrets.REVIEWER_APP_ID }}
           private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
-      - uses: actions/checkout@v4 # base branch at the root
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4; base branch at the root
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr-head

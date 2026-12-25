@@ -53,6 +53,9 @@ async function AdminHome() {
       <Link href="/admin/agents" className="underline">
         Agents: kill switch, pauzes, schema en runs
       </Link>
+      <Link href="/admin/lage-scores" className="underline">
+        Lage scores om te beoordelen (onder 30, geen marktplaatsbewijs)
+      </Link>
       <Link href="/admin/keurmerken" className="underline">
         Keurmerken controleren (voorstellen van de Score Auditor)
       </Link>

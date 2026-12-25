@@ -6,7 +6,7 @@
 //   propose --run ID --domain D --name N --category SLUG --reason R
 //                                 insert one candidate (max 25 per day, enforced here and by RLS status='new')
 //   finish --run ID --status ok|failed --summary S
-import { connect, finishAgentRun, startAgentRun, checkKillSwitch } from "../../shared/audit";
+import { connect, finishAgentRun, startAgentRun, checkKillSwitch, writeAgentRun } from "../../shared/audit";
 import { wrapUntrusted } from "../../shared/untrusted";
 import { normalizeDomain } from "../../../scripts/pipeline/domain";
 
@@ -31,6 +31,7 @@ async function main() {
       case "start": {
         const guard = await checkKillSwitch(sql, AGENT);
         if (!guard.ok) {
+          await writeAgentRun(sql, { agent: AGENT, runsOn: "routine", trigger: "schedule", status: "paused", summary: guard.reason });
           console.log(JSON.stringify({ paused: true, reason: guard.reason }));
           process.exitCode = 3;
           return;
@@ -103,7 +104,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(String(err instanceof Error ? err.message : err));
-  process.exit(1);
-});
+if (process.argv[1]?.endsWith("scout.ts")) {
+  main().catch((err) => {
+    console.error(String(err instanceof Error ? err.message : err));
+    process.exit(1);
+  });
+}

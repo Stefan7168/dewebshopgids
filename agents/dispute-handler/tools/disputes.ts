@@ -156,23 +156,19 @@ async function main() {
         const factsJson = arg("facts-json");
         const corrections = factsJson ? parseCorrections(factsJson) : [];
         const newTotalArg = arg("new-total");
+        let newTotal: number | null = null;
+        let oldTotal: number | null = null;
         let gate: string | null = null;
         if (newTotalArg != null) {
-          const newTotal = Number(newTotalArg);
+          newTotal = Number(newTotalArg);
           if (!Number.isInteger(newTotal) || newTotal < 1 || newTotal > 100) throw new Error("--new-total must be an integer 1 to 100");
           const [shop] = await sql<{ score: number | null }[]>`select score from public.shops where id = ${d.shop_id}`;
-          gate = scoreGate(shop?.score ?? null, newTotal);
-          await sql`
-            insert into public.score_overrides (shop_id, proposed_by, old_total, new_total, reason)
-            values (${d.shop_id}, 'agent', ${shop?.score ?? null}, ${newTotal}, ${`dispute ${d.id}: ${reason}`})`;
+          oldTotal = shop?.score ?? null;
+          gate = scoreGate(oldTotal, newTotal);
         }
         const v = validateReplySlots("dispute_in_review", { deadline_date: replyDeadline(d.deadline_at) });
         if (!v.ok) throw new Error(v.errors.join("; "));
         const { template, ...slots } = v.slots;
-        await sql`
-          update public.disputes set status = 'awaiting_human', reply_template_id = ${template}, reply_slots = ${sql.json(slots)},
-            resolved_note = ${reason}, agent_run_id = ${runId}
-          where id = ${d.id} and status = 'open'`;
         const body = [
           `Dispute \`${d.id}\` (${d.type}) for shop \`${d.shop_id}\` needs a decision by ${d.deadline_at?.toISOString() ?? "unknown"}.`,
           "",
@@ -181,10 +177,23 @@ async function main() {
           gate ? `\nScore override drafted in score_overrides (${gate === "G4" ? "over 10 points: G4 tap needed" : "10 points or less"}).` : "",
           "\nThe sender got the \"nog in beoordeling\" reply.",
         ].join("\n");
-        await sql`
-          insert into public.agent_escalations (agent, kind, title, body_md, label, agent_run_id)
-          values (${AGENT}, 'dispute_handover', ${`Dispute ${d.id.slice(0, 8)} needs a decision${gate === "G4" ? " (G4)" : ""}`},
-                  ${body.slice(0, 8000)}, 'needs-human', ${runId})`;
+        // One transaction: a failure leaves no draft override or escalation without the handover itself.
+        await sql.begin(async (tx) => {
+          const moved = await tx`
+            update public.disputes set status = 'awaiting_human', reply_template_id = ${template}, reply_slots = ${tx.json(slots)},
+              resolved_note = ${reason}, agent_run_id = ${runId}
+            where id = ${d.id} and status = 'open' returning id`;
+          if (moved.length !== 1) throw new Error("dispute is not open any more");
+          if (newTotal != null) {
+            await tx`
+              insert into public.score_overrides (shop_id, proposed_by, old_total, new_total, reason)
+              values (${d.shop_id}, 'agent', ${oldTotal}, ${newTotal}, ${`dispute ${d.id}: ${reason}`})`;
+          }
+          await tx`
+            insert into public.agent_escalations (agent, kind, title, body_md, label, agent_run_id)
+            values (${AGENT}, 'dispute_handover', ${`Dispute ${d.id.slice(0, 8)} needs a decision${gate === "G4" ? " (G4)" : ""}`},
+                    ${body.slice(0, 8000)}, 'needs-human', ${runId})`;
+        });
         console.log(JSON.stringify({ ok: true, template, gate, corrections: corrections.length }));
         return;
       }

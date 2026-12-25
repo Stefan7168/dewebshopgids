@@ -104,9 +104,13 @@ async function main() {
           process.exitCode = 2;
           return;
         }
-        await sql`
+        const [saved] = await sql<{ status: string; drafted_at: Date | null; checked_at: Date | null }[]>`
           update public.guide_issues set title_nl = ${draft.title_nl}, intro_nl = ${draft.intro_nl}, body_md = ${draft.body_md}, shop_ids = ${draft.shop_ids}
-          where id = ${issue.id} and status in ('draft', 'rejected')`;
+          where id = ${issue.id} and status in ('draft', 'rejected') returning status, drafted_at, checked_at`;
+        // drafted_at moves only when the text changes (migration 0012). The same text after a rejection is not a redraft.
+        if (saved?.status === "rejected" && saved.checked_at && (!saved.drafted_at || saved.drafted_at <= saved.checked_at)) {
+          throw new Error("the redraft is the same as the rejected draft: change the text the Fact Checker flagged");
+        }
         console.log(JSON.stringify({ ok: true, run: runId }));
         return;
       }

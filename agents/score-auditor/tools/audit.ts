@@ -13,7 +13,7 @@
 //   drift                          mean score of the last 7 days against the 4 weeks before
 //   escalate --run ID --kind K --title T --body B
 //   finish --run ID --status ok|failed --summary S      (adds the run's MAE to the summary)
-import { checkKillSwitch, connect, finishAgentRun, startAgentRun, type Sql } from "../../shared/audit";
+import { checkKillSwitch, connect, finishAgentRun, startAgentRun, writeAgentRun, type Sql } from "../../shared/audit";
 import { wrapUntrusted } from "../../shared/untrusted";
 import { KEURMERK_FLOOR, MAX_POINTS, PATTERN_MAKER_CAP, PATTERN_TOTAL_CAP } from "../../../lib/scoring/weights";
 
@@ -49,6 +49,21 @@ export function auditorTotal(sub: Record<SubKey, number>, marketplace: boolean, 
   return Math.max(1, Math.min(100, total));
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** An id argument that is a UUID, so a typo fails here with a clear message and not in SQL. */
+function needId(name: string): string {
+  const v = need(name);
+  if (!UUID.test(v)) throw new Error(`--${name} must be a UUID`);
+  return v;
+}
+
+/** `--limit`: 1 to 60, default 20. Anything that is not a whole number falls back to the default. */
+export function queueLimit(raw: string | undefined): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, 60) : 20;
+}
+
 async function latestScore(sql: Sql, shopId: string) {
   const [s] = await sql<{ id: string; total: number; sub_scores: Record<string, unknown>; created_at: Date }[]>`
     select id, total, sub_scores, created_at from public.scores where shop_id = ${shopId} order by created_at desc limit 1`;
@@ -71,6 +86,7 @@ async function main() {
       case "start": {
         const guard = await checkKillSwitch(sql, AGENT);
         if (!guard.ok) {
+          await writeAgentRun(sql, { agent: AGENT, runsOn: "routine", trigger: "schedule", status: "paused", summary: guard.reason });
           console.log(JSON.stringify({ paused: true, reason: guard.reason }));
           process.exitCode = 3;
           return;
@@ -79,6 +95,8 @@ async function main() {
         const [last] = await sql<{ status: string; started_at: Date }[]>`
           select status, started_at from public.score_runs order by started_at desc limit 1`;
         if (!last || last.status !== "ok" || Date.now() - last.started_at.getTime() > 36 * 3600 * 1000) {
+          // A row for every start, also when there is nothing to audit yet (CLAUDE.md section 6).
+          await writeAgentRun(sql, { agent: AGENT, runsOn: "routine", trigger: "schedule", status: "ok", summary: "not ready: no ok score run in the last 36 hours" });
           console.log(JSON.stringify({ ready: false, reason: "no ok score run in the last 36 hours" }));
           process.exitCode = 5;
           return;
@@ -88,7 +106,7 @@ async function main() {
         return;
       }
       case "queue": {
-        const limit = Math.min(Number(arg("limit") ?? 20), 60);
+        const limit = queueLimit(arg("limit"));
         const shops = await sql<{ id: string; name: string; domain: string; status: string; product_count_est: number | null; keurmerk_status: string; holdout: boolean }[]>`
           with latest as (
             select distinct on (shop_id) shop_id, created_at from public.scores order by shop_id, created_at desc
@@ -120,8 +138,8 @@ async function main() {
         return;
       }
       case "check": {
-        const runId = need("run");
-        const shopId = need("shop");
+        const runId = needId("run");
+        const shopId = needId("shop");
         const sub = {} as Record<SubKey, number>;
         for (const k of SUB_KEYS) {
           const v = Number(need(k));
@@ -134,6 +152,7 @@ async function main() {
         const score = await latestScore(sql, shopId);
         if (!score) throw new Error("shop has no score");
         const [shop] = await sql<{ status: string; keurmerk_status: string }[]>`select status, keurmerk_status from public.shops where id = ${shopId}`;
+        if (!shop) throw new Error("unknown shop");
         const total = auditorTotal(sub, mp === "true", shop.keurmerk_status === "verified");
         const delta = total - score.total;
         const pipelineMp = await pipelineSaysMarketplace(sql, shopId);

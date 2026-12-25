@@ -50,6 +50,13 @@ describe("redactPersonalData", () => {
     ["Opgericht door Jan en Marie in 2012.", "Opgericht door [naam] in 2012."],
     ["Eigenaar: Pieter Bakker", "Eigenaar: [naam]"],
     ["Bezoek ons op Dorpsstraat 12a, 8011 AB Zwolle.", "Bezoek ons op [adres], [postcode] Zwolle."],
+    ["Anna de Vries, oprichter van het atelier, maakt alles zelf", "[naam], oprichter van het atelier, maakt alles zelf"],
+    ["Sanne is de eigenaar van de winkel.", "[naam] is de eigenaar van de winkel."],
+    ["Het atelier van Pieter Jansen in Utrecht", "Het atelier van [naam] in Utrecht"],
+    ["Bel Sanne op 06-12345678 of mail sanne@atelier.nl", "Bel [naam] op [telefoon] of mail [e-mail]"],
+    ["Bereikbaar op +31 (0)20 123 45 67 en 020-1234567.", "Bereikbaar op [telefoon] en [telefoon]."],
+    ["Onze winkel: Lange Nieuwstraat 5 in Utrecht", "Onze winkel: [adres] in Utrecht"],
+    ["Showroom aan de Van der Helststraat 12", "Showroom aan de [adres]"],
   ])("%j", (input, out) => {
     const r = redactPersonalData(input);
     expect(r.text).toBe(out);
@@ -57,8 +64,14 @@ describe("redactPersonalData", () => {
   });
 
   it("leaves quotes without personal data alone", () => {
-    const q = "Alle meubels worden op maat gemaakt van eikenhout.";
-    expect(redactPersonalData(q)).toEqual({ text: q, redacted: false });
+    for (const q of [
+      "Alle meubels worden op maat gemaakt van eikenhout.",
+      "Sinds 2012 maken wij meer dan 1500 tafels per jaar, KvK 12345678.",
+      "Bel ons of mail voor een afspraak in ons atelier.",
+      "Gemaakt door ons eigen team in Nederland.",
+    ]) {
+      expect(redactPersonalData(q)).toEqual({ text: q, redacted: false });
+    }
   });
 });
 

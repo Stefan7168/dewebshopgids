@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditorTotal, verdictFor } from "./audit";
+import { auditorTotal, queueLimit, verdictFor } from "./audit";
 
 describe("verdictFor", () => {
   it.each([
@@ -23,4 +23,8 @@ describe("auditorTotal", () => {
     expect(auditorTotal({ maker: 0, focus: 0, identity: 6, scale: 0, origin: 0 }, true, true)).toBe(25);
     expect(auditorTotal({ maker: 0, focus: 0, identity: 0, scale: 0, origin: 0 }, false, false)).toBe(1);
   });
+});
+
+describe("queueLimit", () => {
+  it.each([[undefined, 20], ["abc", 20], ["0", 20], ["-3", 20], ["7", 7], ["500", 60]] as const)("%j -> %i", (raw, n) => expect(queueLimit(raw)).toBe(n));
 });

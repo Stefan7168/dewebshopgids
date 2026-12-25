@@ -33,8 +33,6 @@ export function pinProblem(p: { path: string; title: string; description: string
   return null;
 }
 
-// North star (plan v3): EUR 150 approved commission per month by week 52.
-export const NORTH_STAR_EUR = 150;
 // North star (plan v4, 2026-10-29): EUR 500 a month by week 52 from badge, commission and Uitgelicht together.
 export const NORTH_STAR_TOTAL_EUR = 500;
 const BADGE_MONTH_EUR = BADGE_PLANS.find((p) => p.key === "month")!.eur;
@@ -130,7 +128,7 @@ async function main() {
           search_console: { ...gsc, impressions_change_pct: change(gsc.imp_now, gsc.imp_before), clicks_change_pct: change(gsc.clk_now, gsc.clk_before) },
           shops,
           outbound_clicks: { ...clicks, change_pct: change(clicks.now, clicks.before) },
-          commissions: { ...money, north_star_eur: NORTH_STAR_EUR },
+          commissions: money,
           revenue_month_estimate: revenue,
           beste_topics: TOPICS.map((t) => ({ slug: t.slug, category: t.categorySlug, min_shops: MIN_SHOPS_PER_LIST })),
           scored_published_per_category: perCategory,

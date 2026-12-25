@@ -69,7 +69,8 @@ export type ScoreDisplay =
   | { kind: "none" };
 
 /**
- * Under LABEL_BELOW (or a marketplace pattern) the pipeline stores a neutral label;
+ * With a marketplace pattern the pipeline stores a neutral label; under LABEL_BELOW without one
+ * the shop waits for a person and is not published (DECISIONS.md 2026-12-25);
  * LABEL_BELOW..AUDIT_BAND_MAX stores `audit_required` and shows no number until the
  * auditor agrees (the publish job clears the label then).
  */

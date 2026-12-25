@@ -64,6 +64,16 @@ describe("computeScore", () => {
     expect(r.band).toEqual({ display: "audit_required" });
   });
 
+  it("holds a low total without a marketplace pattern for a person, without the label", () => {
+    const thin = computeScore({ own_production: false, brand_owner: false, has_named_owner: false, has_address: false, has_kvk: false, product_count_est: 6000 });
+    expect(thin.total).toBe(1);
+    expect(thin.band).toEqual({ display: "human_review" });
+    // A dropship pattern is internal and is not evidence for the public label.
+    expect(computeScore({ dropship_indicators: true, product_count_est: 6000 }).band).toEqual({ display: "human_review" });
+    // The label needs the marketplace pattern, at any total.
+    expect(computeScore({ marketplace_pattern: true, product_count_est: 6000 }).band).toEqual({ display: "label", text: MARKETPLACE_LABEL });
+  });
+
   it("puts 30 to 40 in the audit band", () => {
     const r = computeScore({ brand_owner: true, focus: "broad", has_kvk: true, product_count_est: 6000 });
     expect(r.total).toBe(30);

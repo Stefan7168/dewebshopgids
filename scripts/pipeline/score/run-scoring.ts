@@ -70,7 +70,8 @@ export async function collectBatches(sql: Sql, client: BatchClient): Promise<{ n
         }
         if (!res.passed) continue; // signals are kept for the audit trail, scores are not written
         const s = o.score;
-        const label = s.band.display === "label" ? MARKETPLACE_LABEL : s.band.display === "audit_required" ? "audit_required" : null;
+        // human_review also stores `audit_required`: a published shop that drops into it shows "In beoordeling", never a number.
+        const label = s.band.display === "label" ? MARKETPLACE_LABEL : s.band.display === "number" ? null : "audit_required";
         await tx`
           insert into public.scores (shop_id, run_id, score_version, total, sub_scores, caps_applied, model, prompt_version)
           values (${o.shopId}, ${run.id}, ${s.scoreVersion}, ${s.total},

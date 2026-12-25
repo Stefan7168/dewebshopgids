@@ -15,6 +15,8 @@ describe("blockReason", () => {
     [{ enough_signals: false }, "fewer than 4 valid signals"],
     [{ verdicts: ["agree", "escalate"] }, "auditor escalated"],
     [{ band: "audit_required" }, "30 to 40 band without auditor agreement"],
+    [{ band: "human_review" }, "under 30 without a marketplace pattern: needs a person"],
+    [{ band: "human_review", verdicts: ["agree"] }, "under 30 without a marketplace pattern: needs a person"],
     [{ contact_email: null }, "no contact email for the pre-notice"],
   ] as const)("%j -> %s", (patch, why) => expect(blockReason({ ...base, ...patch } as Candidate)).toBe(why));
   it("lets the 30 to 40 band through once the auditor agreed", () => expect(blockReason({ ...base, band: "audit_required", verdicts: ["agree"] })).toBeNull());

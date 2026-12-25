@@ -42,7 +42,9 @@ export type SubScores = Record<keyof typeof MAX_POINTS, number>;
 export type Band =
   | { display: "number" }
   | { display: "label"; text: typeof MARKETPLACE_LABEL }
-  | { display: "audit_required" };
+  | { display: "audit_required" }
+  /** Under LABEL_BELOW without a marketplace pattern: a person decides, the shop is not published. */
+  | { display: "human_review" };
 
 export type ScoreResult = {
   scoreVersion: string;
@@ -107,12 +109,16 @@ export function computeScore(s: ScoringSignals): ScoreResult {
   }
   total = Math.max(1, Math.min(100, total));
 
+  // The label is a public claim about the shop, so it needs the marketplace pattern as evidence.
+  // A low total alone can also mean a small shop with a thin website (DECISIONS.md 2026-12-25).
   const band: Band =
-    total < LABEL_BELOW || s.marketplace_pattern === true
+    s.marketplace_pattern === true
       ? { display: "label", text: MARKETPLACE_LABEL }
-      : total <= AUDIT_BAND_MAX
-        ? { display: "audit_required" }
-        : { display: "number" };
+      : total < LABEL_BELOW
+        ? { display: "human_review" }
+        : total <= AUDIT_BAND_MAX
+          ? { display: "audit_required" }
+          : { display: "number" };
 
   const validSignals = countValid(s);
   return {

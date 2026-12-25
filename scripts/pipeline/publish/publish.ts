@@ -35,6 +35,7 @@ export function blockReason(c: Candidate): string | null {
   if (!c.band) return "no score";
   if (c.enough_signals !== true) return "fewer than 4 valid signals";
   if (c.verdicts.includes("escalate")) return "auditor escalated";
+  if (c.band === "human_review") return "under 30 without a marketplace pattern: needs a person";
   if (c.band === "audit_required" && !c.verdicts.includes("agree")) return "30 to 40 band without auditor agreement";
   if (!c.contact_email) return "no contact email for the pre-notice";
   return null;
@@ -115,11 +116,11 @@ export async function sendPrenotices(sql: Sql, now = new Date()): Promise<{ summ
 export async function clearAuditLabels(sql: Sql): Promise<string[]> {
   const rows = await sql<{ slug: string; status: string }[]>`
     with latest as (
-      select distinct on (shop_id) shop_id, created_at from public.scores order by shop_id, created_at desc
+      select distinct on (shop_id) shop_id, created_at, sub_scores ->> 'band' as band from public.scores order by shop_id, created_at desc
     )
     update public.shops s set score_label = null
     from latest l
-    where l.shop_id = s.id and s.score_label = 'audit_required'
+    where l.shop_id = s.id and s.score_label = 'audit_required' and l.band is distinct from 'human_review'
       and exists (select 1 from public.score_checks c where c.shop_id = s.id and c.checked_at > l.created_at and c.verdict = 'agree')
       and not exists (select 1 from public.score_checks c where c.shop_id = s.id and c.checked_at > l.created_at and c.verdict = 'escalate')
     returning s.slug, s.status`;
